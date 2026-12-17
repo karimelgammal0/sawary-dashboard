@@ -5784,7 +5784,7 @@ function mkhView(v){
   if(v==='time') mkhRenderTime();
 }
 
-var MKH_LOC_ORDER=['عمارة 1','عمارة 2','عمارة 3','عمارة 4','عمارة 5','عمارة 6','عمارة 7','عمارة 8','عمارة 9','بلازا','السور','الجراجات'];
+var MKH_LOC_ORDER=['عمارة 1','عمارة 2','عمارة 3','عمارة 4','عمارة 5','عمارة 6','عمارة 7','عمارة 8','عمارة 9','بلازا','السور','الجراجات','بدون'];
 function mkhLocsOf(t){
   var out={}, m, re=/(?:عمار[ةه]|برج)\s*(?:رقم\s*)?([0-9٠-٩]+)/g;
   while((m=re.exec(t))){ var n=parseInt(m[1].replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}),10); if(n>=1&&n<=9) out['عمارة '+n]=1; }
@@ -5796,7 +5796,7 @@ function mkhLocsOf(t){
 function mkhLocMap(e){
   if(e._loc) return e._loc;
   var m={}; (e.rows||[]).forEach(function(r){
-    var ls=mkhLocsOf((r.g||'')+' '+(r.d||'')); if(ls.length!==1) { if(ls.length===0) return; ls=[ls[0]]; }
+    var ls=mkhLocsOf((r.g||'')+' '+(r.d||'')); if(ls.length===0) ls=['بدون']; else ls=[ls[0]];
     m[ls[0]]=(m[ls[0]]||0)+(Number(r.a)||0); });
   e._loc=m; return m;
 }
@@ -5848,7 +5848,7 @@ function mkhRenderNote(vs){
   if(!mkhFltActive()){ el.textContent=''; return; }
   parts.push('المعروض: '+vs.length.toLocaleString('ar-EG')+' جهة');
   if(f.from||f.to) parts.push('فلتر التاريخ: الأرقام = حركة المستخلصات خلال الفترة (الفرق بين التراكمي في آخر الفترة وقبل بدايتها)، والرصيد المستحق في نهاية الفترة');
-  if(f.loc) parts.push('فلتر العمارة: يحسب قيمة البنود المرتبطة بـ«'+f.loc+'» من آخر مستخلص (تراكمي) — يظهر فقط الجهات اللي بنودها مقسمة على العمارات، وباقي الأعمدة (ض.ق.م، تأمين…) غير متاحة بالعمارة');
+  if(f.loc) parts.push('فلتر العمارة: يحسب '+(f.loc==='بدون'?'قيمة البنود اللي من غير موقع':'قيمة البنود المرتبطة بـ«'+f.loc+'»')+' من آخر مستخلص (تراكمي) — وباقي الأعمدة (ض.ق.م، تأمين…) غير متاحة بالعمارة');
   el.textContent=parts.join(' • ');
 }
 function mkhRefresh(){
