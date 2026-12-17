@@ -1094,6 +1094,11 @@
   .mkh-sec { font-size:13px; font-weight:800; margin:16px 0 8px; color:var(--dim) }
   .mkh-flag { color:#f87171; font-weight:900 }
 
+  .mkh-date { min-width:175px; box-sizing:border-box; display:flex; align-items:center; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 10px; height:100% }
+  .mkh-date span { color:var(--muted) }
+  .mkh-d { width:2.4em; background:transparent; border:none; outline:none; color:var(--text); font-family:inherit; font-size:13px; text-align:center; padding:2px 0 }
+  .mkh-d[data-k="y"] { width:3.6em }
+  .mkh-dx { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; margin-inline-start:4px }
   .mkh-cs { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 6px;
     font-family:inherit; font-size:11px; max-width:165px; min-width:105px }
   .mkh-sel td { background:rgba(59,130,246,.12) }
@@ -1409,11 +1414,11 @@
     </div>
     <div class="filter-group">
       <label class="filter-label">من تاريخ</label>
-      <input type="date" class="filter-select" id="mkhFrom" onchange="mkhRefresh()">
+      <div class="mkh-date" dir="ltr" id="mkhFromBox"><input type="hidden" id="mkhFrom"><input class="mkh-d" inputmode="numeric" maxlength="4" placeholder="YYYY" data-k="y" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="MM" data-k="m" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="DD" data-k="d" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><button type="button" class="mkh-dx" title="مسح" onclick="mkhDateClear('mkhFrom',true)">✕</button></div>
     </div>
     <div class="filter-group">
       <label class="filter-label">إلى تاريخ</label>
-      <input type="date" class="filter-select" id="mkhTo" onchange="mkhRefresh()">
+      <div class="mkh-date" dir="ltr" id="mkhToBox"><input type="hidden" id="mkhTo"><input class="mkh-d" inputmode="numeric" maxlength="4" placeholder="YYYY" data-k="y" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="MM" data-k="m" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="DD" data-k="d" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><button type="button" class="mkh-dx" title="مسح" onclick="mkhDateClear('mkhTo',true)">✕</button></div>
     </div>
     <div class="filter-group" style="justify-content:flex-end">
       <button class="mkh-btn" onclick="mkhResetFilters()">↺ إعادة تعيين</button>
@@ -6388,8 +6393,31 @@ function mkhRefresh(skipLog){
   if(mkhCurView==='time') mkhRenderTime();
   if(mkhCurView==='log'&&skipLog!==true) mkhLogRender();
 }
+
+/* ---- حقول التاريخ: سنة (4) ← شهر (2) ← يوم (2) مع الانتقال التلقائي ---- */
+function mkhDateParts(id){ var b=document.getElementById(id+'Box'); return b?b.querySelectorAll('.mkh-d'):[]; }
+function mkhDateSync(id){
+  var p=mkhDateParts(id), y=p[0].value, m=p[1].value, d=p[2].value, out='';
+  if(/^\d{4}$/.test(y)&&/^\d{1,2}$/.test(m)&&/^\d{1,2}$/.test(d)){
+    var mi=parseInt(m,10), di=parseInt(d,10), yi=parseInt(y,10), dim=new Date(yi,mi,0).getDate();
+    if(mi>=1&&mi<=12&&di>=1&&di<=dim) out=y+'-'+(mi<10?'0':'')+mi+'-'+(di<10?'0':'')+di; }
+  var hid=document.getElementById(id); if(hid.value!==out){ hid.value=out; mkhRefresh(); } }
+function mkhDateIn(id,el){
+  var ar='٠١٢٣٤٥٦٧٨٩'; el.value=el.value.replace(/[٠-٩]/g,function(c){return ar.indexOf(c);}).replace(/\D/g,'');
+  var p=mkhDateParts(id), k=el.getAttribute('data-k'), i=k==='y'?0:(k==='m'?1:2);
+  if(k==='m'&&el.value.length===1&&el.value>'1') el.value='0'+el.value;
+  if(k==='d'&&el.value.length===1&&el.value>'3') el.value='0'+el.value;
+  var full=(k==='y'&&el.value.length===4)||(k!=='y'&&el.value.length===2);
+  mkhDateSync(id); if(full&&i<2){ p[i+1].focus(); p[i+1].select(); } }
+function mkhDateKey(id,ev,el){
+  var p=mkhDateParts(id), k=el.getAttribute('data-k'), i=k==='y'?0:(k==='m'?1:2);
+  if(ev.key==='Backspace'&&el.value===''&&i>0){ ev.preventDefault(); p[i-1].focus(); } }
+function mkhDateClear(id,focus){
+  var p=mkhDateParts(id); for(var i=0;i<p.length;i++) p[i].value='';
+  var hid=document.getElementById(id); var ch=hid.value!==''; hid.value=''; if(ch) mkhRefresh(); if(focus&&p[0]) p[0].focus(); }
 function mkhResetFilters(){
-  ['mkhSearch','mkhCCSel','mkhTypeSel','mkhCatSel','mkhPartySel','mkhLocSel','mkhFrom','mkhTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+  ['mkhSearch','mkhCCSel','mkhTypeSel','mkhCatSel','mkhPartySel','mkhLocSel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+  ['mkhFrom','mkhTo'].forEach(function(id){ var p=mkhDateParts(id); for(var i=0;i<p.length;i++) p[i].value=''; document.getElementById(id).value=''; });
   mkhFillTypes(); mkhFillSubs(); mkhRefresh();
 }
 function mkhFilteredEnt(){
