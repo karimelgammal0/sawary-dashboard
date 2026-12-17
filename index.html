@@ -1617,6 +1617,17 @@
   </div>
 </div>
 
+<div class="mkh-modal" id="mkhMvModal" onclick="if(event.target===this)mkhMvClose()" style="z-index:10001">
+  <div class="mkh-modal-box" style="width:min(520px,100%)">
+    <div class="mkh-modal-head"><div style="font-size:17px;font-weight:900">🗑 نقل البنود قبل الحذف</div><button class="mkh-btn" onclick="mkhMvClose()">✕ إلغاء</button></div>
+    <div class="mkh-modal-body" style="line-height:2;font-size:13px">
+      <div id="mkhMvMsg"></div>
+      <select id="mkhMvSel" class="filter-select" style="width:100%;margin:10px 0"></select>
+      <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhMvGo()">✔ انقل واحذف</button>
+    </div>
+  </div>
+</div>
+
 <div class="mkh-modal" id="mkhTokModal" onclick="if(event.target===this)mkhTokClose()">
   <div class="mkh-modal-box" style="width:min(660px,100%)">
     <div class="mkh-modal-head">
@@ -5910,13 +5921,14 @@ var MKHL={built:false,lines:[],byKey:{},byEnt:{},cls:null,ver:1,dirty:false,sel:
 var MKHL_KEY='mkh_cls_v2', MKHL_TOK='mkh_gh_tok', MKHL_REPO='karimelgammal0/sawary-dashboard', MKHL_FILE='classification.json';
 var MKHL_COL=new Intl.Collator('ar',{numeric:true});
 
-function mkhClsBlank(){ return {v:2,updated:0,cfg:{ccs:[],types:[],subs:{},ren:{cc:{},type:{},sub:{}}},lines:{}}; }
+function mkhClsBlank(){ return {v:2,updated:0,cfg:{ccs:[],types:[],subs:{},ren:{cc:{},type:{},sub:{}},hide:{cc:[],type:[],sub:[]}},lines:{}}; }
 function mkhClsNorm(c){
   var b=mkhClsBlank(); if(!c||typeof c!=='object') return b;
   b.updated=Number(c.updated)||0; var f=c.cfg||{};
   b.cfg.ccs=Array.isArray(f.ccs)?f.ccs.slice():[]; b.cfg.types=Array.isArray(f.types)?f.types.slice():[];
   b.cfg.subs=(f.subs&&typeof f.subs==='object')?f.subs:{};
   ['cc','type','sub'].forEach(function(k){ b.cfg.ren[k]=(f.ren&&f.ren[k]&&typeof f.ren[k]==='object')?f.ren[k]:{}; });
+  ['cc','type','sub'].forEach(function(k){ b.cfg.hide[k]=(f.hide&&Array.isArray(f.hide[k]))?f.hide[k].slice():[]; });
   b.lines=(c.lines&&typeof c.lines==='object')?c.lines:{};
   return b; }
 function mkhClsLoadLocal(){
@@ -5972,7 +5984,12 @@ function mkhHier(){
   pu(types,mkhRen('type','أخرى')); cf.types.forEach(function(t){ pu(types,t); });
   MKH.cats.forEach(function(c){ var t=mkhRen('type',mkhType(c.cat)); pu(types,t); pu(S(t),mkhRen('sub',mkhSubName(c.cat))); });
   Object.keys(cf.subs).forEach(function(t){ pu(types,t); (cf.subs[t]||[]).forEach(function(s){ pu(S(t),s); }); });
-  MKHL.lines.forEach(function(l){ var c=mkhClsOf(l); pu(ccs,c.cc); pu(types,c.type); pu(S(c.type),c.sub); });
+  var uC={},uT={},uS={};
+  MKHL.lines.forEach(function(l){ var c=mkhClsOf(l); pu(ccs,c.cc); pu(types,c.type); pu(S(c.type),c.sub); uC[c.cc]=1; uT[c.type]=1; uS[c.type+'\u0001'+c.sub]=1; });
+  var hd=cf.hide;
+  ccs=ccs.filter(function(c){ return c==='غير محدد'||hd.cc.indexOf(c)<0||uC[c]; });
+  types=types.filter(function(t){ return hd.type.indexOf(t)<0||uT[t]; });
+  types.forEach(function(t){ subs[t]=S(t).filter(function(s){ return s==='غير محدد'||hd.sub.indexOf(t+'\u0001'+s)<0||uS[t+'\u0001'+s]; }); });
   var i=ccs.indexOf('غير محدد'); if(i>=0) ccs.splice(i,1); ccs.push('غير محدد');
   types.forEach(function(t){ var a=S(t), j=a.indexOf('غير محدد'); if(j>=0) a.splice(j,1); a.push('غير محدد'); });
   MKHL._h={ccs:ccs,types:types,subs:subs}; MKHL._hv=MKHL.ver; return MKHL._h; }
@@ -6011,6 +6028,8 @@ function mkhAddItem(kind,parentType){
   if(kind==='cc'){ exists=H.ccs.indexOf(n)>=0; if(!exists) cf.ccs.push(n); }
   else if(kind==='type'){ exists=H.types.indexOf(n)>=0; if(!exists) cf.types.push(n); }
   else { exists=(H.subs[parentType]||[]).indexOf(n)>=0; if(!exists){ var a=cf.subs[parentType]||(cf.subs[parentType]=[]); a.push(n); } }
+  var hd=cf.hide, hk=kind==='sub'?parentType+'\u0001'+n:n, ha=hd[kind];
+  if(ha.indexOf(hk)>=0){ ha.splice(ha.indexOf(hk),1); exists=false; if(kind==='cc'&&cf.ccs.indexOf(n)<0&&MKH_CCS_DEFAULT.indexOf(n)<0) cf.ccs.push(n); mkhClsTouch(); return n; }
   if(!exists) mkhClsTouch();
   return n; }
 function mkhUsage(kind,name,parent){
@@ -6026,17 +6045,42 @@ function mkhRename(kind,old,nw,parent){
   Object.keys(R).forEach(function(k){ if(R[k]===old){ R[k]=nw; hit=true; } });
   if(!hit) R[old]=nw;
   function rep(a){ var i=a.indexOf(old); if(i>=0) a[i]=nw; }
+  rep(cf.hide[kind]);
   if(kind==='cc') rep(cf.ccs); else if(kind==='type'){ rep(cf.types); if(cf.subs[old]){ cf.subs[nw]=(cf.subs[nw]||[]).concat(cf.subs[old]); delete cf.subs[old]; } }
   else if(cf.subs[parent]) rep(cf.subs[parent]);
   var key=kind==='cc'?'cc':(kind==='type'?'type':'sub');
   Object.keys(MKHL.cls.lines).forEach(function(k){ var o=MKHL.cls.lines[k]; if(o[key]===old){ if(kind!=='sub'||true) o[key]=nw; } });
   mkhClsTouch(); return true; }
+function mkhDelCore(kind,name,parent){
+  var cf=MKHL.cls.cfg, a=kind==='cc'?cf.ccs:(kind==='type'?cf.types:(cf.subs[parent]||[])), i=a.indexOf(name);
+  if(i>=0) a.splice(i,1);
+  if(kind==='type'){ delete cf.subs[name]; }
+  var hk=kind==='sub'?parent+'\u0001'+name:name; if(cf.hide[kind].indexOf(hk)<0) cf.hide[kind].push(hk);
+  mkhClsTouch(); }
+/* حذف عنصر: لو مستخدم بيطلب نقل بنوده لعنصر تاني الأول */
 function mkhDelItem(kind,name,parent){
-  var cf=MKHL.cls.cfg, n=mkhUsage(kind,name,parent);
-  if(n){ alert('مينفعش يتمسح — فيه '+n.toLocaleString('ar-EG')+' بند عليه التصنيف ده'); return false; }
-  var a=kind==='cc'?cf.ccs:(kind==='type'?cf.types:(cf.subs[parent]||[])), i=a.indexOf(name);
-  if(i<0){ alert('ده عنصر أساسي من التقسيم الافتراضي ومينفعش يتمسح (تقدر تغيّر اسمه)'); return false; }
-  a.splice(i,1); if(kind==='type') delete cf.subs[name]; mkhClsTouch(); return true; }
+  var n=mkhUsage(kind,name,parent);
+  if(!n){ if(confirm('حذف «'+name+'»؟')){ mkhDelCore(kind,name,parent); return true; } return false; }
+  mkhMvOpen(kind,name,parent,n); return false; }
+function mkhMvOpen(kind,name,parent,n){
+  var H=mkhHier(), E=mkhEsc, h='';
+  if(kind==='cc') h=mkhOpts(H.ccs.filter(function(x){return x!==name;}),'');
+  else if(kind==='type') h=mkhOpts(H.types.filter(function(x){return x!==name;}),'');
+  else h=mkhOpts((H.subs[parent]||[]).filter(function(x){return x!==name;}),'');
+  MKHL._mv={kind:kind,name:name,parent:parent};
+  var lab={cc:'مركز التكلفة',type:'نوع الأعمال',sub:'البند الفرعي'}[kind];
+  document.getElementById('mkhMvMsg').innerHTML='«'+E(name)+'» عليه <b>'+n.toLocaleString('ar-EG')+'</b> بند. اختار '+lab+' تنقل ليه البنود دي قبل الحذف:';
+  document.getElementById('mkhMvSel').innerHTML=h+'<option value="__new__">➕ جديد…</option>';
+  document.getElementById('mkhMvModal').classList.add('open'); }
+function mkhMvClose(){ document.getElementById('mkhMvModal').classList.remove('open'); MKHL._mv=null; }
+function mkhMvGo(){
+  var m=MKHL._mv; if(!m) return; var dest=document.getElementById('mkhMvSel').value;
+  if(dest==='__new__'){ dest=mkhAddItem(m.kind,m.parent); if(!dest) return; }
+  if(!dest){ alert('اختار العنصر اللي هتنقل ليه'); return; }
+  var keys=[]; MKHL.lines.forEach(function(l){ var c=mkhClsOf(l);
+    if((m.kind==='cc'&&c.cc===m.name)||(m.kind==='type'&&c.type===m.name)||(m.kind==='sub'&&c.type===m.parent&&c.sub===m.name)) keys.push(l.k); });
+  var patch={}; if(m.kind==='cc') patch.cc=dest; else if(m.kind==='type'){ patch.type=dest; patch.sub='غير محدد'; } else patch.sub=dest;
+  mkhApplyCls(keys,patch); mkhDelCore(m.kind,m.name,m.parent); mkhMvClose(); mkhMgrAfter(); if(mkhCurView==='log') mkhLogRender(); }
 
 /* ---- تطبيق التصنيف على سطر أو أكتر ---- */
 function mkhApplyCls(keys,patch){
@@ -6229,7 +6273,7 @@ function mkhMgrRender(){
     '<div class="table-wrap" style="margin-bottom:22px"><table><thead><tr><th>الاسم</th><th>عدد البنود</th><th></th></tr></thead><tbody>';
   H.ccs.forEach(function(c){ var n=cnt.cc[c]||0, own=c!=='غير محدد';
     h+='<tr><td>'+(own?'<input '+inp+' value="'+E(c)+'" onchange="mkhMgrRen(\'cc\',\''+ar(c)+'\',this.value)">':E(c)+' <span style="color:var(--muted);font-size:11px">(الافتراضي لأي بند من غير تصنيف)</span>')+'</td>'+
-      '<td class="mkh-num">'+n.toLocaleString('ar-EG')+'</td><td>'+((own&&cf.ccs.indexOf(c)>=0&&!n)?'<button class="mkh-btn" onclick="mkhMgrDel(\'cc\',\''+ar(c)+'\')">🗑</button>':'')+'</td></tr>'; });
+      '<td class="mkh-num">'+n.toLocaleString('ar-EG')+'</td><td>'+(own?'<button class="mkh-btn" onclick="mkhMgrDel(\'cc\',\''+ar(c)+'\')">🗑 حذف</button>':'')+'</td></tr>'; });
   h+='</tbody></table></div>';
   h+='<div style="font-weight:800;margin:4px 0 8px">أنواع الأعمال والبنود الفرعية <button class="mkh-btn" style="margin-right:10px" onclick="mkhMgrAdd(\'type\')">➕ نوع أعمال جديد</button></div>';
   H.types.forEach(function(t){
@@ -6239,11 +6283,11 @@ function mkhMgrRender(){
       '<input '+inp+' style="max-width:300px;font-weight:800" value="'+E(t)+'" onchange="mkhMgrRen(\'type\',\''+ar(t)+'\',this.value)">'+
       '<span class="mkh-num" style="color:var(--dim);font-size:12px">'+n.toLocaleString('ar-EG')+' بند</span>'+
       '<button class="mkh-btn" onclick="mkhMgrAdd(\'sub\',\''+ar(t)+'\')">➕ بند فرعي</button>'+
-      ((cf.types.indexOf(t)>=0&&!n)?'<button class="mkh-btn" onclick="mkhMgrDel(\'type\',\''+ar(t)+'\')">🗑 حذف النوع</button>':'')+'</div>'+
+      '<button class="mkh-btn" onclick="mkhMgrDel(\'type\',\''+ar(t)+'\')">🗑 حذف النوع</button>'+'</div>'+
       '<table style="margin:0"><tbody>';
     (H.subs[t]||[]).forEach(function(s){ var m=cnt.sub[t+'\u0001'+s]||0, own=s!=='غير محدد';
       h+='<tr><td style="width:60%">'+(own?'<input '+inp+' value="'+E(s)+'" onchange="mkhMgrRen(\'sub\',\''+ar(s)+'\',this.value,\''+ar(t)+'\')">':'<span style="color:var(--muted)">'+E(s)+'</span>')+'</td>'+
-        '<td class="mkh-num">'+m.toLocaleString('ar-EG')+' بند</td><td>'+((own&&(cf.subs[t]||[]).indexOf(s)>=0&&!m)?'<button class="mkh-btn" onclick="mkhMgrDel(\'sub\',\''+ar(s)+'\',\''+ar(t)+'\')">🗑</button>':'')+'</td></tr>'; });
+        '<td class="mkh-num">'+m.toLocaleString('ar-EG')+' بند</td><td>'+(own?'<button class="mkh-btn" onclick="mkhMgrDel(\'sub\',\''+ar(s)+'\',\''+ar(t)+'\')">🗑 حذف</button>':'')+'</td></tr>'; });
     h+='</tbody></table></div>'; });
   var el=document.getElementById('mkhCfgBody'), sc=el.scrollTop; el.innerHTML=h; el.scrollTop=sc; }
 function mkhMgrAfter(){ mkhRebuildFilters(); mkhRefresh(); mkhMgrRender(); }
@@ -6281,6 +6325,7 @@ function mkhClsMerge(a,b){
   m.updated=Math.max(a.updated||0,b.updated||0);
   ['ccs','types'].forEach(function(k){ b.cfg[k].forEach(function(v){ if(m.cfg[k].indexOf(v)<0) m.cfg[k].push(v); }); });
   Object.keys(b.cfg.subs).forEach(function(t){ var arr=m.cfg.subs[t]||(m.cfg.subs[t]=[]); (b.cfg.subs[t]||[]).forEach(function(s){ if(arr.indexOf(s)<0) arr.push(s); }); });
+  ['cc','type','sub'].forEach(function(k){ b.cfg.hide[k].forEach(function(v){ if(m.cfg.hide[k].indexOf(v)<0) m.cfg.hide[k].push(v); }); });
   ['cc','type','sub'].forEach(function(k){ Object.keys(b.cfg.ren[k]).forEach(function(x){ if(!Object.prototype.hasOwnProperty.call(m.cfg.ren[k],x)) m.cfg.ren[k][x]=b.cfg.ren[k][x]; }); });
   Object.keys(b.lines).forEach(function(k){ var x=m.lines[k]; if(!x||(b.lines[k].t||0)>(x.t||0)) m.lines[k]=b.lines[k]; });
   return m; }
