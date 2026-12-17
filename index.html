@@ -1195,7 +1195,7 @@
 </div><!-- /tabSummary -->
 
 <!-- TAB: COSTS -->
-<div class="tab-panel active" id="tabCost">
+<div class="tab-panel" id="tabCost">
   <div class="main">
 
 
@@ -3192,7 +3192,7 @@ var TAB_GROUPS={
   settings:{btn:'grpSettingsBtn',subs:[['settings','']]}
 };
 var TAB_TO_GROUP={certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data',settings:'settings'};
-document.addEventListener('DOMContentLoaded',function(){ renderTabNav('cost'); });
+document.addEventListener('DOMContentLoaded',function(){ switchTab('certs'); });
 function switchGroup(g){ switchTab(TAB_GROUPS[g].subs[0][0]); }
 function renderTabNav(tab){
   var g=TAB_TO_GROUP[tab]||'cost';
