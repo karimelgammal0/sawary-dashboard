@@ -1519,6 +1519,7 @@
       <button class="mkh-btn" onclick="mkhTokOpen()">🔑 إعداد الحفظ</button>
       <button class="mkh-btn" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
       <button class="mkh-btn" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
+      <button class="mkh-btn" style="border-color:var(--accent);color:var(--accent)" onclick="mkhExportItems()">📊 تصدير البنود (إكسل)</button>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
@@ -6195,6 +6196,25 @@ function mkhLogExport(){
   var rows=[['الكود','المقاول/المورد','آخر مستخلص','المجموعة','البند','الكمية','الوحدة','السعر','الإجمالي','الموقع','مركز التكلفة','نوع الأعمال','البند الفرعي','معدّل يدويًا']];
   MKHL.view.forEach(function(l){ var c=mkhClsOf(l); rows.push([l.e.ent,l.e.party,l.e.lastcert,l.g,l.d,l.q,l.u,l.p,l.a,l.loc,c.cc,c.type,c.sub,c.mod?'نعم':'']); });
   mkhDownloadRows(rows,'لوج-البنود'); }
+
+/* ---- تصدير كل بنود المستخلصات الختامية (آخر تراكمي لكل جهة) في جدول إكسل قابل للفلترة والترتيب ---- */
+function mkhExportItems(){
+  mkhLinesBuild();
+  var head=['الكود','المقاول / المورد','المجلد (نوع التوريد الأصلي)','رقم آخر مستخلص','تاريخ آخر مستخلص','المجموعة','البند','الكمية','الوحدة','السعر',
+    'الإجمالي','الموقع (المنطقة)','رقم العمارة','كل المواقع المذكورة في البند','مركز التكلفة','نوع الأعمال','البند الفرعي','تصنيف معدّل يدويًا'];
+  var rows=[head];
+  MKHL.lines.slice().sort(function(a,b){ return MKHL_COL.compare(String(a.e.ent),String(b.e.ent)); }).forEach(function(l){
+    var c=mkhClsOf(l), m=/^عمارة (\d+)$/.exec(l.loc), all=l.diff?'':mkhLocsOf(l.g+' '+l.d).join('، ');
+    rows.push([l.e.ent,l.e.party||'',l.e.cat||'',(l.e.lastcert==null?'':Number(l.e.lastcert)),l.e.date||'',l.g,l.d,
+      (l.q==null||l.q===''?'':Number(l.q)),l.u,(l.p==null||l.p===''?'':Number(l.p)),Number(l.a)||0,l.loc,(m?Number(m[1]):''),all,c.cc,c.type,c.sub,c.mod?'نعم':'']); });
+  if(typeof XLSX==='undefined'){ mkhDownloadRows(rows,'البنود-المستخلصات-الختامية'); return; }
+  var ws=XLSX.utils.aoa_to_sheet(rows), n=rows.length;
+  ws['!cols']=[8,28,26,10,12,20,48,10,8,11,14,14,9,22,16,24,22,10].map(function(w){ return {wch:w}; });
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:n-1,c:head.length-1}})};
+  for(var r=1;r<n;r++){ [7,9,10].forEach(function(ci){ var cell=ws[XLSX.utils.encode_cell({r:r,c:ci})]; if(cell&&cell.t==='n') cell.z='#,##0.00'; }); }
+  var wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,ws,'البنود');
+  XLSX.writeFile(wb,'البنود-المستخلصات-الختامية.xlsx'); }
 function mkhDownloadRows(rows,name){
   if(typeof XLSX!=='undefined'){ var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'data'); XLSX.writeFile(wb,name+'.xlsx'); }
   else { var csv='\ufeff'+rows.map(function(r){ return r.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
