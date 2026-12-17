@@ -1383,45 +1383,47 @@
       <button class="mkh-btn" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
       <button class="mkh-btn" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
       <button class="mkh-btn" onclick="mkhExport('certs')">⬇️ تصدير المستخلصات</button>
+      <button class="mkh-btn" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
       <button class="mkh-btn" onclick="mkhExport('issues')">⬇️ تصدير الملاحظات</button>
     </div>
   </div>
 
   <div class="filters-bar" id="mkhFilters" style="margin-bottom:8px">
-    <div class="filter-group" style="flex:2;min-width:200px">
-      <label class="filter-label">بحث بالاسم أو الكود</label>
-      <input class="filter-select" id="mkhSearch" placeholder="اسم مورد أو مقاول أو كود..." oninput="mkhRefresh()">
-    </div>
-    <div class="filter-group" style="flex:2;min-width:160px">
+    <div class="filter-group" style="flex:1 1 150px;min-width:130px">
       <label class="filter-label">مركز التكلفة</label>
-      <select class="filter-select" id="mkhCCSel" onchange="mkhCCChanged()"><option value="">الكل</option></select>
+      <select class="filter-select" id="mkhCCSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
-    <div class="filter-group" style="flex:2;min-width:200px">
+    <div class="filter-group" style="flex:1 1 170px;min-width:140px">
       <label class="filter-label">نوع الأعمال</label>
-      <select class="filter-select" id="mkhTypeSel" onchange="mkhTypeChanged()"><option value="">الكل</option></select>
+      <select class="filter-select" id="mkhTypeSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
-    <div class="filter-group" style="flex:2;min-width:200px">
+    <div class="filter-group" style="flex:1 1 170px;min-width:140px">
       <label class="filter-label">البند الفرعي</label>
-      <select class="filter-select" id="mkhCatSel" onchange="mkhRefresh()"><option value="">الكل</option></select>
+      <select class="filter-select" id="mkhCatSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
-    <div class="filter-group" style="flex:2;min-width:200px">
+    <div class="filter-group" style="flex:1.4 1 200px;min-width:150px">
       <label class="filter-label">المقاول / المورد</label>
-      <select class="filter-select" id="mkhPartySel" onchange="mkhRefresh()"><option value="">الكل</option></select>
+      <select class="filter-select" id="mkhPartySel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
-    <div class="filter-group">
+    <div class="filter-group" style="flex:1 1 130px;min-width:120px">
       <label class="filter-label">العمارة / الموقع</label>
       <select class="filter-select" id="mkhLocSel" onchange="mkhRefresh()"><option value="">الكل</option></select>
     </div>
-    <div class="filter-group">
+    <div class="filter-group" style="flex:0 0 auto;min-width:0">
       <label class="filter-label">من تاريخ</label>
       <div class="mkh-date" dir="ltr" id="mkhFromBox"><input type="hidden" id="mkhFrom"><input class="mkh-d" inputmode="numeric" maxlength="4" placeholder="YYYY" data-k="y" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="MM" data-k="m" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="DD" data-k="d" oninput="mkhDateIn('mkhFrom',this)" onkeydown="mkhDateKey('mkhFrom',event,this)"><button type="button" class="mkh-dx" title="مسح" onclick="mkhDateClear('mkhFrom',true)">✕</button></div>
     </div>
-    <div class="filter-group">
+    <div class="filter-group" style="flex:0 0 auto;min-width:0">
       <label class="filter-label">إلى تاريخ</label>
       <div class="mkh-date" dir="ltr" id="mkhToBox"><input type="hidden" id="mkhTo"><input class="mkh-d" inputmode="numeric" maxlength="4" placeholder="YYYY" data-k="y" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="MM" data-k="m" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><span>/</span><input class="mkh-d" inputmode="numeric" maxlength="2" placeholder="DD" data-k="d" oninput="mkhDateIn('mkhTo',this)" onkeydown="mkhDateKey('mkhTo',event,this)"><button type="button" class="mkh-dx" title="مسح" onclick="mkhDateClear('mkhTo',true)">✕</button></div>
     </div>
-    <div class="filter-group" style="justify-content:flex-end">
-      <button class="mkh-btn" onclick="mkhResetFilters()">↺ إعادة تعيين</button>
+    <div class="filter-group" style="flex:0 0 auto;min-width:0;justify-content:flex-end">
+      <button class="mkh-btn" style="padding:6px 10px;font-size:11px" onclick="mkhResetFilters()">↺ إعادة تعيين</button>
+    </div>
+    <div style="flex-basis:100%;height:0"></div>
+    <div class="filter-group" style="flex:1 1 100%">
+      <label class="filter-label">بحث بالاسم أو الكود</label>
+      <input class="filter-select" id="mkhSearch" placeholder="اسم مورد أو مقاول أو كود..." oninput="mkhRefresh()">
     </div>
   </div>
   <div id="mkhFltNote" style="font-size:12px;color:var(--muted);margin:0 0 16px;min-height:16px"></div>
@@ -1517,9 +1519,6 @@
       <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhSyncPush()">💾 حفظ على السيرفر</button>
       <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
       <button class="mkh-btn" onclick="mkhTokOpen()">🔑 إعداد الحفظ</button>
-      <button class="mkh-btn" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
-      <button class="mkh-btn" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
-      <button class="mkh-btn" style="border-color:var(--accent);color:var(--accent)" onclick="mkhExportItems()">📊 تصدير البنود (إكسل)</button>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
@@ -5856,13 +5855,10 @@ function initCertsTab(){
   document.getElementById('mkhIssLegend').innerHTML=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];})
     .map(function(k){ return '<span>'+mkhEsc(MKH_TYPES[k]||k)+': <b>'+cnt[k].toLocaleString('ar-EG')+'</b></span>'; }).join('');
 
-  var ps=document.getElementById('mkhPartySel'), seenP={};
-  MKH.entities.map(function(e){return e.party;}).filter(function(p){ if(!p||seenP[p]) return false; seenP[p]=1; return true; })
-    .sort(function(x,y){return x.localeCompare(y,'ar');}).forEach(function(p){ var o=document.createElement('option'); o.value=p; o.textContent=p; ps.appendChild(o); });
   var ls=document.getElementById('mkhLocSel'), seenL={};
   MKH.entities.forEach(function(e){ Object.keys(mkhLocMap(e)).forEach(function(k){ seenL[k]=1; }); });
   MKH_LOC_ORDER.filter(function(k){return seenL[k];}).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=k; ls.appendChild(o); });
-  mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
+  mkhRebuildFilters(); mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
 }
 
 function mkhView(v){
@@ -6055,14 +6051,20 @@ function mkhApplyCls(keys,patch){
 function mkhResetKeys(keys){ var ts=Date.now(); keys.forEach(function(k){ if(MKHL.cls.lines[k]) MKHL.cls.lines[k]={t:ts}; }); mkhClsTouch(); }
 
 /* ---- فلاتر الشريط العلوي (مبنية على التقسيم) ---- */
-function mkhFillCC(){ mkhFillOpts('mkhCCSel',mkhHier().ccs); }
-function mkhFillTypes(){ mkhFillOpts('mkhTypeSel',mkhHier().types); }
-function mkhFillSubs(){
-  var t=(document.getElementById('mkhTypeSel')||{}).value||'', H=mkhHier();
-  mkhFillOpts('mkhCatSel',t?(H.subs[t]||[]):mkhAllSubs()); }
-function mkhRebuildFilters(){ mkhFillCC(); mkhFillTypes(); mkhFillSubs(); }
-function mkhCCChanged(){ mkhRefresh(); }
-function mkhTypeChanged(){ mkhFillSubs(); mkhRefresh(); }
+function mkhRebuildFilters(){
+  if(!MKHL.built) return; var f=mkhGetF(), H=mkhHier();
+  function facet(skip,fn){
+    var g={q:'',cc:f.cc,type:f.type,cat:f.cat,party:f.party,loc:f.loc}; g[skip]=''; var s={};
+    MKHL.lines.forEach(function(l){ if(mkhLinePass(l,g)) s[fn(l)]=1; }); return s; }
+  var sc=facet('cc',function(l){return mkhClsOf(l).cc;}), st=facet('type',function(l){return mkhClsOf(l).type;}),
+      ss=facet('cat',function(l){return mkhClsOf(l).sub;}), sp=facet('party',function(l){return l.e.party||'';});
+  mkhFillOpts('mkhCCSel',H.ccs.filter(function(x){return sc[x];}));
+  mkhFillOpts('mkhTypeSel',H.types.filter(function(x){return st[x];}));
+  var subs=[],seen={}; H.types.forEach(function(t){ (H.subs[t]||[]).forEach(function(s){ if(ss[s]&&!seen[s]){ seen[s]=1; subs.push(s); } }); });
+  mkhFillOpts('mkhCatSel',subs);
+  mkhFillOpts('mkhPartySel',Object.keys(sp).filter(Boolean).sort(function(x,y){return x.localeCompare(y,'ar');}));
+}
+function mkhFacetChanged(){ mkhRebuildFilters(); mkhRebuildFilters(); mkhRefresh(); }
 
 /* ---- واجهة اللوج ---- */
 function mkhD(n){ return n==null||n===''?'':Number(n).toLocaleString('ar-EG',{maximumFractionDigits:2}); }
@@ -6071,7 +6073,7 @@ function mkhLogSortVal(l,k){
     case 'g': return l.g; case 'd': return l.d; case 'q': return Number(l.q)||0; case 'u': return l.u; case 'p': return Number(l.p)||0;
     case 'a': return l.a; case 'loc': return l.loc; case 'cc': return mkhClsOf(l).cc; case 'type': return mkhClsOf(l).type; case 'sub': return mkhClsOf(l).sub; }
   return 0; }
-function mkhLogRender(){
+function mkhLogCompute(){
   mkhLinesBuild(); var f=mkhGetF();
   var q=((document.getElementById('mkhLogQ')||{}).value||'').trim().toLowerCase();
   var onlyMod=!!(document.getElementById('mkhLogMod')||{}).checked;
@@ -6085,8 +6087,8 @@ function mkhLogRender(){
   var k=MKHL.sk, d=MKHL.sd, strK={ent:1,party:1,g:1,d:1,u:1,loc:1,cc:1,type:1,sub:1}[k];
   arr.sort(function(x,y){ var a=mkhLogSortVal(x,k), b=mkhLogSortVal(y,k);
     return d*(strK?MKHL_COL.compare(String(a),String(b)):(a-b)); });
-  MKHL.view=arr; MKHL.page=0; MKHL.last=-1;
-  mkhLogRenderPage(); }
+  return arr; }
+function mkhLogRender(){ MKHL.view=mkhLogCompute(); MKHL.page=0; MKHL.last=-1; mkhLogRenderPage(); }
 function mkhLogSort(k){ if(MKHL.sk===k) MKHL.sd=-MKHL.sd; else { MKHL.sk=k; MKHL.sd=(k==='a'||k==='q'||k==='p'||k==='cert')?-1:1; } mkhLogRender(); }
 function mkhOpts(arr,cur,none){
   var E=mkhEsc, h=none?'<option value="">'+E(none)+'</option>':'', has=!cur;
@@ -6192,29 +6194,24 @@ function mkhLogAfter(msg){
   mkhRebuildFilters(); mkhRefresh(true); mkhLogRenderPage();
   if(msg){ var el=document.getElementById('mkhLogToast'); if(el){ el.textContent='✔ '+msg; el.style.opacity=1; clearTimeout(MKHL._tt); MKHL._tt=setTimeout(function(){ el.style.opacity=0; },3500); } } }
 
+/* ---- تصدير اللوج: بنود آخر مستخلص (حسب الفلاتر الحالية) في جدول إكسل قابل للفلترة والترتيب ---- */
 function mkhLogExport(){
-  var rows=[['الكود','المقاول/المورد','آخر مستخلص','المجموعة','البند','الكمية','الوحدة','السعر','الإجمالي','الموقع','مركز التكلفة','نوع الأعمال','البند الفرعي','معدّل يدويًا']];
-  MKHL.view.forEach(function(l){ var c=mkhClsOf(l); rows.push([l.e.ent,l.e.party,l.e.lastcert,l.g,l.d,l.q,l.u,l.p,l.a,l.loc,c.cc,c.type,c.sub,c.mod?'نعم':'']); });
-  mkhDownloadRows(rows,'لوج-البنود'); }
-
-/* ---- تصدير كل بنود المستخلصات الختامية (آخر تراكمي لكل جهة) في جدول إكسل قابل للفلترة والترتيب ---- */
-function mkhExportItems(){
-  mkhLinesBuild();
+  mkhLinesBuild(); var src=mkhLogCompute();
   var head=['الكود','المقاول / المورد','المجلد (نوع التوريد الأصلي)','رقم آخر مستخلص','تاريخ آخر مستخلص','المجموعة','البند','الكمية','الوحدة','السعر',
     'الإجمالي','الموقع (المنطقة)','رقم العمارة','كل المواقع المذكورة في البند','مركز التكلفة','نوع الأعمال','البند الفرعي','تصنيف معدّل يدويًا'];
   var rows=[head];
-  MKHL.lines.slice().sort(function(a,b){ return MKHL_COL.compare(String(a.e.ent),String(b.e.ent)); }).forEach(function(l){
+  src.forEach(function(l){
     var c=mkhClsOf(l), m=/^عمارة (\d+)$/.exec(l.loc), all=l.diff?'':mkhLocsOf(l.g+' '+l.d).join('، ');
     rows.push([l.e.ent,l.e.party||'',l.e.cat||'',(l.e.lastcert==null?'':Number(l.e.lastcert)),l.e.date||'',l.g,l.d,
       (l.q==null||l.q===''?'':Number(l.q)),l.u,(l.p==null||l.p===''?'':Number(l.p)),Number(l.a)||0,l.loc,(m?Number(m[1]):''),all,c.cc,c.type,c.sub,c.mod?'نعم':'']); });
-  if(typeof XLSX==='undefined'){ mkhDownloadRows(rows,'البنود-المستخلصات-الختامية'); return; }
+  if(typeof XLSX==='undefined'){ mkhDownloadRows(rows,'لوج-البنود'); return; }
   var ws=XLSX.utils.aoa_to_sheet(rows), n=rows.length;
   ws['!cols']=[8,28,26,10,12,20,48,10,8,11,14,14,9,22,16,24,22,10].map(function(w){ return {wch:w}; });
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:n-1,c:head.length-1}})};
   for(var r=1;r<n;r++){ [7,9,10].forEach(function(ci){ var cell=ws[XLSX.utils.encode_cell({r:r,c:ci})]; if(cell&&cell.t==='n') cell.z='#,##0.00'; }); }
   var wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
   XLSX.utils.book_append_sheet(wb,ws,'البنود');
-  XLSX.writeFile(wb,'البنود-المستخلصات-الختامية.xlsx'); }
+  XLSX.writeFile(wb,'لوج-البنود.xlsx'); }
 function mkhDownloadRows(rows,name){
   if(typeof XLSX!=='undefined'){ var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'data'); XLSX.writeFile(wb,name+'.xlsx'); }
   else { var csv='\ufeff'+rows.map(function(r){ return r.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
@@ -6440,7 +6437,7 @@ function mkhDateClear(id,focus){
 function mkhResetFilters(){
   ['mkhSearch','mkhCCSel','mkhTypeSel','mkhCatSel','mkhPartySel','mkhLocSel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
   ['mkhFrom','mkhTo'].forEach(function(id){ var p=mkhDateParts(id); for(var i=0;i<p.length;i++) p[i].value=''; document.getElementById(id).value=''; });
-  mkhFillTypes(); mkhFillSubs(); mkhRefresh();
+  mkhRebuildFilters(); mkhRefresh();
 }
 function mkhFilteredEnt(){
   var s=document.getElementById('mkhSort').value;
