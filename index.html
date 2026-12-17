@@ -1522,7 +1522,7 @@
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-      <input class="filter-select" id="mkhLogQ" style="min-width:260px" placeholder="بحث في وصف البند أو المجموعة..." oninput="mkhLogRender()">
+      <input class="filter-select" id="mkhLogQ" style="min-width:260px" placeholder="بحث في أي حاجة: مقاول، كود، بند، مجموعة، نوع أعمال، مركز تكلفة، موقع..." oninput="mkhLogRender()">
       <label style="font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkhLogMod" onchange="mkhLogRender()"> المعدّل يدويًا فقط</label>
       <select class="filter-select" style="width:auto" onchange="mkhLogPageSize(this.value)"><option value="50">50 في الصفحة</option><option value="100" selected>100 في الصفحة</option><option value="200">200 في الصفحة</option><option value="500">500 في الصفحة</option></select>
       <button class="mkh-btn" onclick="mkhLogSelAll()">☑ تحديد كل المعروض</button>
@@ -6074,10 +6074,12 @@ function mkhLogRender(){
   mkhLinesBuild(); var f=mkhGetF();
   var q=((document.getElementById('mkhLogQ')||{}).value||'').trim().toLowerCase();
   var onlyMod=!!(document.getElementById('mkhLogMod')||{}).checked;
+  var qs=q?q.split(/\s+/).filter(Boolean):[];
   var arr=MKHL.lines.filter(function(l){
     if(!mkhLinePass(l,f)) return false;
     if(onlyMod&&!mkhClsOf(l).mod) return false;
-    if(q){ var h=l._h||(l._h=(l.g+' '+l.d).toLowerCase()); if(h.indexOf(q)<0) return false; }
+    if(qs.length){ var c=mkhClsOf(l), hs=(l._h||(l._h=((l.e.party||'')+' '+l.e.ent+' '+l.g+' '+l.d+' '+l.u+' '+l.loc).toLowerCase()))+' ';
+      hs+=(c.cc+' '+c.type+' '+c.sub).toLowerCase(); for(var i=0;i<qs.length;i++){ if(hs.indexOf(qs[i])<0) return false; } }
     return true; });
   var k=MKHL.sk, d=MKHL.sd, strK={ent:1,party:1,g:1,d:1,u:1,loc:1,cc:1,type:1,sub:1}[k];
   arr.sort(function(x,y){ var a=mkhLogSortVal(x,k), b=mkhLogSortVal(y,k);
