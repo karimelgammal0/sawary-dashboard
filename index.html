@@ -1382,6 +1382,10 @@
     </div>
     <div class="filter-group" style="flex:2;min-width:200px">
       <label class="filter-label">نوع الأعمال</label>
+      <select class="filter-select" id="mkhTypeSel" onchange="mkhTypeChanged()"><option value="">الكل</option></select>
+    </div>
+    <div class="filter-group" style="flex:2;min-width:200px">
+      <label class="filter-label">البند الفرعي</label>
       <select class="filter-select" id="mkhCatSel" onchange="mkhRefresh()"><option value="">الكل</option></select>
     </div>
     <div class="filter-group" style="flex:2;min-width:200px">
@@ -1439,7 +1443,7 @@
 
   <div class="mkh-subtabs">
     <button class="mkh-subtab active" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
-    <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ البنود</button>
+    <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ أنواع الأعمال والبنود الفرعية</button>
     <button class="mkh-subtab" data-v="time" onclick="mkhView('time')">📅 التوزيع الزمني</button>
     <button class="mkh-subtab" data-v="iss" onclick="mkhView('iss')">⚠️ الملاحظات والأخطاء <span class="mkh-badge" id="mkhIssCount">0</span></button>
   </div>
@@ -1463,7 +1467,7 @@
       <div class="table-wrap" style="max-height:620px">
         <table id="mkhEntTable">
           <thead><tr>
-            <th>الكود</th><th>الاسم</th><th>البند</th><th>عدد المستخلصات</th><th>آخر مستخلص</th>
+            <th>الكود</th><th>الاسم</th><th>نوع الأعمال</th><th>البند الفرعي</th><th>عدد المستخلصات</th><th>آخر مستخلص</th>
             <th>حجم الأعمال</th><th>ض.ق.م</th><th>تأمين محتجز</th><th>خصم ضريبة</th>
             <th>خصومات موقع</th><th>دفعات مقدمة</th><th>السابق صرفه</th><th>رصيد مستحق</th><th></th>
           </tr></thead><tbody></tbody>
@@ -1475,14 +1479,14 @@
   <!-- CATEGORIES -->
   <div class="mkh-view" id="mkhV_cat" style="display:none">
     <div class="chart-card" style="margin-bottom:16px">
-      <div class="chart-title">حجم الأعمال حسب البند</div>
+      <div class="chart-title">حجم الأعمال حسب نوع الأعمال</div>
       <div style="height:420px"><canvas id="mkhCatChart"></canvas></div>
     </div>
     <div class="table-section">
-      <div class="table-header"><div class="table-title">تفاصيل البنود</div><div class="table-count" id="mkhCatCount">-</div></div>
+      <div class="table-header"><div class="table-title">نوع الأعمال والبنود الفرعية</div><div class="table-count" id="mkhCatCount">-</div></div>
       <div class="table-wrap" style="max-height:520px">
         <table id="mkhCatTable">
-          <thead><tr><th>البند</th><th>عدد الجهات</th><th>حجم الأعمال</th><th>%</th><th>ض.ق.م</th>
+          <thead><tr><th>نوع الأعمال / البند الفرعي</th><th>عدد الجهات</th><th>حجم الأعمال</th><th>%</th><th>ض.ق.م</th>
           <th>تأمين محتجز</th><th>خصم ضريبة</th><th>السابق صرفه</th><th>رصيد مستحق</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -1525,7 +1529,7 @@
       <div class="table-header"><div class="table-title">الملاحظات والاختلافات</div><div class="table-count" id="mkhIssShown">-</div></div>
       <div class="table-wrap" style="max-height:620px">
         <table id="mkhIssTable">
-          <thead><tr><th>الأهمية</th><th>النوع</th><th>البند</th><th>الجهة</th><th>مستخلص</th><th>الملاحظة</th><th>الملف</th></tr></thead>
+          <thead><tr><th>الأهمية</th><th>النوع</th><th>البند الفرعي</th><th>الجهة</th><th>مستخلص</th><th>الملاحظة</th><th>الملف</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -5756,8 +5760,10 @@ function initCertsTab(){
     m.ents.toLocaleString('ar-EG')+' مورد/مقاول'+(m.updated?(' • آخر تحديث: '+m.updated):'');
   document.getElementById('mkhIssCount').textContent=MKH.issues.length.toLocaleString('ar-EG');
 
-  var sel=document.getElementById('mkhCatSel');
-  MKH.cats.forEach(function(c){ var o=document.createElement('option'); o.value=c.cat; o.textContent=c.cat; sel.appendChild(o); });
+  var tsel=document.getElementById('mkhTypeSel'), seenT={};
+  MKH.cats.forEach(function(c){ var t=mkhType(c.cat); if(!seenT[t]){ seenT[t]=(seenT[t]||0)+c.works; } else seenT[t]+=c.works; });
+  Object.keys(seenT).sort(function(x,y){return seenT[y]-seenT[x];}).forEach(function(t){ var o=document.createElement('option'); o.value=t; o.textContent=t; tsel.appendChild(o); });
+  mkhFillSubs();
   var ts=document.getElementById('mkhIssType'), seen={};
   MKH.issues.forEach(function(i){ if(!seen[i.t]){ seen[i.t]=1; var o=document.createElement('option');
     o.value=i.t; o.textContent=MKH_TYPES[i.t]||i.t; ts.appendChild(o); } });
@@ -5784,6 +5790,29 @@ function mkhView(v){
   if(v==='time') mkhRenderTime();
 }
 
+var MKH_TYPE_BY_NO={1:'اعمال الهيكل الخرساني',2:'اعمال الهيكل الخرساني',4:'اعمال الهيكل الخرساني',5:'اعمال الهيكل الخرساني',14:'اعمال الهيكل الخرساني',16:'اعمال الهيكل الخرساني',
+  3:'اعمال المباني',6:'اعمال المباني',7:'اعمال المباني',
+  19:'اعمال البياض',
+  17:'اعمال الكهرباء',28:'اعمال الكهرباء',29:'اعمال الكهرباء',
+  8:'اعمال العزل',9:'اعمال العزل',
+  20:'اعمال صحي وسباكة',21:'اعمال صحي وسباكة',
+  10:'اعمال تشطيبات متنوعة',12:'اعمال تشطيبات متنوعة',13:'اعمال تشطيبات متنوعة',35:'اعمال تشطيبات متنوعة',36:'اعمال تشطيبات متنوعة',37:'اعمال تشطيبات متنوعة',
+  23:'اعمال الدهانات',24:'اعمال الدهانات',
+  26:'اعمال رخام',27:'اعمال الومنيوم',
+  15:'اعمال سيراميك وبورسلين',25:'اعمال سيراميك وبورسلين',
+  18:'اعمال نجارة',38:'اعمال نجارة',
+  30:'اعمال السقالات',32:'اعمال جيبسوم بورد',33:'اعمال كريتال',22:'اعمال التكييفات',34:'اعمال الفيوتيك',31:'اعمال GRC'};
+function mkhType(cat){ var s=String(cat||''); var m=/^\s*(\d+)\s*[-–]/.exec(s)||/[-–]\s*(\d+)\s*$/.exec(s);
+  var n=m?parseInt(m[1],10):null; return (n!=null&&MKH_TYPE_BY_NO[n])||'أخرى'; }
+function mkhSubName(cat){ return String(cat||'').replace(/^\s*\d+\s*[-–]\s*/,'').replace(/\s*[-–]\s*\d+\s*$/,'').trim(); }
+function mkhFillSubs(){
+  var f=document.getElementById('mkhTypeSel'), sel=document.getElementById('mkhCatSel'); if(!f||!sel) return;
+  var cur=sel.value; while(sel.options.length>1) sel.remove(1);
+  MKH.cats.filter(function(c){ return !f.value||mkhType(c.cat)===f.value; }).forEach(function(c){
+    var o=document.createElement('option'); o.value=c.cat; o.textContent=mkhSubName(c.cat); sel.appendChild(o); });
+  sel.value=cur; if(sel.value!==cur) sel.value='';
+}
+function mkhTypeChanged(){ mkhFillSubs(); mkhRefresh(); }
 var MKH_LOC_ORDER=['عمارة 1','عمارة 2','عمارة 3','عمارة 4','عمارة 5','عمارة 6','عمارة 7','عمارة 8','عمارة 9','بلازا','السور','الجراجات','بدون'];
 function mkhLocsOf(t){
   var out={}, m, re=/(?:عمار[ةه]|برج)\s*(?:رقم\s*)?([0-9٠-٩]+)/g;
@@ -5802,11 +5831,12 @@ function mkhLocMap(e){
 }
 function mkhGetF(){
   function v(id){ var el=document.getElementById(id); return el?el.value:''; }
-  return {q:(v('mkhSearch')||'').trim().toLowerCase(), cat:v('mkhCatSel'), party:v('mkhPartySel'), loc:v('mkhLocSel'), from:v('mkhFrom'), to:v('mkhTo')};
+  return {q:(v('mkhSearch')||'').trim().toLowerCase(), type:v('mkhTypeSel'), cat:v('mkhCatSel'), party:v('mkhPartySel'), loc:v('mkhLocSel'), from:v('mkhFrom'), to:v('mkhTo')};
 }
 function mkhCompute(opt){
   opt=opt||{}; var f=mkhGetF(), out=[];
   MKH.entities.forEach(function(e){
+    if(f.type && mkhType(e.cat)!==f.type) return;
     if(f.cat && e.cat!==f.cat) return;
     if(f.party && e.party!==f.party) return;
     if(f.q){ var hay=((e.party||'')+' '+(e.ent||'')+' '+(e.work||'')).toLowerCase(); if(hay.indexOf(f.q)<0) return; }
@@ -5833,7 +5863,7 @@ function mkhSumK(vs,k){ if(!vs.length) return 0; if(vs.every(function(v){return 
   return vs.reduce(function(a,v){return a+(Number(v[k])||0);},0); }
 function mkhFmt(n){ return n==null?'—':mkhN(n); }
 function mkhFmtS(n){ return n==null?'—':mkhS(n); }
-function mkhFltActive(){ var f=mkhGetF(); return !!(f.cat||f.party||f.loc||f.from||f.to||f.q); }
+function mkhFltActive(){ var f=mkhGetF(); return !!(f.type||f.cat||f.party||f.loc||f.from||f.to||f.q); }
 function mkhRenderKpis(vs){
   var set=function(id,k){ var el=document.getElementById(id); if(el) el.textContent=mkhFmtS(mkhSumK(vs,k)); };
   set('mkhWorks','works'); set('mkhVat','vat'); set('mkhRet','retention'); set('mkhTax','tax_ded');
@@ -5858,8 +5888,8 @@ function mkhRefresh(){
   if(mkhCurView==='time') mkhRenderTime();
 }
 function mkhResetFilters(){
-  ['mkhSearch','mkhCatSel','mkhPartySel','mkhLocSel','mkhFrom','mkhTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
-  mkhRefresh();
+  ['mkhSearch','mkhTypeSel','mkhCatSel','mkhPartySel','mkhLocSel','mkhFrom','mkhTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+  mkhFillSubs(); mkhRefresh();
 }
 function mkhFilteredEnt(){
   var s=document.getElementById('mkhSort').value;
@@ -5877,7 +5907,8 @@ function mkhRenderEnt(){
     return '<tr>'+
       '<td class="mkh-num">'+mkhEsc(e.ent)+'</td>'+
       '<td><span class="mkh-link" onclick="mkhOpen('+idx+')">'+mkhEsc(e.party||'—')+'</span></td>'+
-      '<td style="font-size:12px;color:var(--dim)">'+mkhEsc(e.cat)+'</td>'+
+      '<td style="font-size:12px;color:var(--dim)">'+mkhEsc(mkhType(e.cat))+'</td>'+
+      '<td style="font-size:12px;color:var(--dim)">'+mkhEsc(mkhSubName(e.cat))+'</td>'+
       '<td class="mkh-num">'+mkhFmt(v.ncerts)+'</td>'+
       '<td class="mkh-num">'+mkhEsc(v.lastcert||'—')+'</td>'+
       '<td class="mkh-num" style="font-weight:800">'+mkhFmt(v.works)+'</td>'+
@@ -5899,25 +5930,32 @@ function mkhCatsFiltered(){
   return Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.works-a.works;});
 }
 function mkhRenderCat(){
-  var CATS=mkhCatsFiltered();
-  var tb=document.querySelector('#mkhCatTable tbody'), tot=CATS.reduce(function(a,c){return a+c.works;},0)||1;
-  document.getElementById('mkhCatCount').textContent=CATS.length.toLocaleString('ar-EG')+' بند';
-  tb.innerHTML=CATS.map(function(c){
-    return '<tr>'+
-      '<td>'+mkhEsc(c.cat)+'</td>'+
-      '<td class="mkh-num">'+mkhN(c.n)+'</td>'+
+  var CATS=mkhCatsFiltered(), TY={};
+  CATS.forEach(function(c){ var t=mkhType(c.cat); var g=TY[t]||(TY[t]={type:t,n:0,works:0,vat:null,retention:null,tax_ded:null,prev_paid:null,due:null,subs:[]});
+    g.n+=c.n; g.works+=c.works; g.subs.push(c);
+    ['vat','retention','tax_ded','prev_paid','due'].forEach(function(k){ if(c[k]!=null) g[k]=(g[k]||0)+c[k]; }); });
+  var TL=Object.keys(TY).map(function(k){return TY[k];}).sort(function(a,b){return b.works-a.works;});
+  var tb=document.querySelector('#mkhCatTable tbody'), tot=TL.reduce(function(a,c){return a+c.works;},0)||1;
+  document.getElementById('mkhCatCount').textContent=TL.length.toLocaleString('ar-EG')+' نوع أعمال • '+CATS.length.toLocaleString('ar-EG')+' بند فرعي';
+  function cells(c,bold){ return '<td class="mkh-num">'+mkhN(c.n)+'</td>'+
       '<td class="mkh-num" style="font-weight:800">'+mkhN(c.works)+'</td>'+
       '<td class="mkh-num">'+((c.works/tot)*100).toFixed(1)+'%</td>'+
       '<td class="mkh-num">'+mkhFmt(c.vat)+'</td>'+
       '<td class="mkh-num" style="color:#fbbf24">'+mkhFmt(c.retention)+'</td>'+
       '<td class="mkh-num" style="color:#f87171">'+mkhFmt(c.tax_ded)+'</td>'+
       '<td class="mkh-num">'+mkhFmt(c.prev_paid)+'</td>'+
-      '<td class="mkh-num" style="font-weight:700">'+mkhFmt(c.due)+'</td></tr>'; }).join('');
+      '<td class="mkh-num" style="font-weight:700">'+mkhFmt(c.due)+'</td></tr>'; }
+  var html=[];
+  TL.forEach(function(g){
+    html.push('<tr style="background:rgba(59,130,246,.10);font-weight:800"><td>'+mkhEsc(g.type)+'</td>'+cells(g));
+    g.subs.forEach(function(c){ html.push('<tr><td style="padding-right:28px;color:var(--dim)">'+mkhEsc(mkhSubName(c.cat))+'</td>'+cells(c)); });
+  });
+  tb.innerHTML=html.join('');
   if(typeof Chart==='undefined') return;
   var cv=document.getElementById('mkhCatChart'); if(!cv) return;
   if(mkhCatChart) mkhCatChart.destroy();
-  var top=CATS.slice(0,18);
-  mkhCatChart=new Chart(cv,{type:'bar',data:{labels:top.map(function(c){return c.cat;}),
+  var top=TL.slice(0,18);
+  mkhCatChart=new Chart(cv,{type:'bar',data:{labels:top.map(function(c){return c.type;}),
     datasets:[{label:'حجم الأعمال',data:top.map(function(c){return c.works;}),
       backgroundColor:'rgba(59,130,246,.75)',borderRadius:5}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
@@ -5952,7 +5990,7 @@ function mkhFilteredIss(){
   var t=document.getElementById('mkhIssType').value, s=document.getElementById('mkhIssSev').value;
   var q=(document.getElementById('mkhIssSearch').value||'').trim().toLowerCase();
   var f=mkhGetF(), ok=null, cd=null;
-  if(f.cat||f.party||f.q||f.from||f.to){
+  if(f.type||f.cat||f.party||f.q||f.from||f.to){
     ok={}; cd={}; mkhCompute({noLoc:true,noDate:true}).forEach(function(v){ ok[v.e.ent]=1; var m={}; (v.e.certs||[]).forEach(function(c){ m[c.n]=c.d; }); cd[v.e.ent]=m; });
   }
   return MKH.issues.filter(function(i){
@@ -5972,7 +6010,7 @@ function mkhRenderIss(){
     return '<tr>'+
       '<td><span class="mkh-sev '+i.sev+'">'+SEV[i.sev]+'</span></td>'+
       '<td style="font-size:12px">'+mkhEsc(MKH_TYPES[i.t]||i.t)+'</td>'+
-      '<td style="font-size:12px;color:var(--dim)">'+mkhEsc(i.cat||'—')+'</td>'+
+      '<td style="font-size:12px;color:var(--dim)">'+mkhEsc(i.cat?mkhType(i.cat)+' › '+mkhSubName(i.cat):'—')+'</td>'+
       '<td>'+mkhEsc(i.party||'—')+'</td>'+
       '<td class="mkh-num">'+mkhEsc(i.cert==null?'—':i.cert)+'</td>'+
       '<td style="font-size:12px">'+mkhEsc(i.msg)+'</td>'+
@@ -6047,23 +6085,23 @@ function mkhExport(what){
   var rows=[], name='';
   if(what==='entities'){
     name='المستخلصات-الموردين';
-    rows=[['الكود','الاسم','البند','الأعمال','عدد المستخلصات','آخر مستخلص','آخر تاريخ',
+    rows=[['الكود','الاسم','نوع الأعمال','البند الفرعي','الأعمال','عدد المستخلصات','آخر مستخلص','آخر تاريخ',
       'حجم الأعمال','ض.ق.م','تأمين محتجز','خصم ضريبة','خصومات موقع','دفعات مقدمة','خصومات أخرى','السابق صرفه','رصيد مستحق','الملف']];
-    mkhFilteredEnt().forEach(function(v){ var e=v.e; rows.push([e.ent,e.party,e.cat,e.work,v.ncerts,v.lastcert,e.date,
+    mkhFilteredEnt().forEach(function(v){ var e=v.e; rows.push([e.ent,e.party,mkhType(e.cat),mkhSubName(e.cat),e.work,v.ncerts,v.lastcert,e.date,
       v.works,v.vat,v.retention,v.tax_ded,v.site_ded,v.adv_ded,(e.other_ded||0)+(e.misc_ded||0),v.prev_paid,v.due,e.file]); });
   } else if(what==='certs'){
     name='المستخلصات-التفصيلية';
-    rows=[['الكود','الاسم','البند','رقم المستخلص','التاريخ','الأعمال التراكمية','أعمال الفترة',
+    rows=[['الكود','الاسم','نوع الأعمال','البند الفرعي','رقم المستخلص','التاريخ','الأعمال التراكمية','أعمال الفترة',
       'ض.ق.م','تأمين','خصم ضريبة','خصومات موقع','دفعات مقدمة','السابق صرفه','المستحق','عدد البنود']];
     var fx=mkhGetF();
     mkhCompute({noLoc:true,noDate:true}).forEach(function(v){ var e=v.e; e.certs.forEach(function(c){
       if((fx.from||fx.to)&&(!c.d||(fx.from&&c.d<fx.from)||(fx.to&&c.d>fx.to))) return;
-      rows.push([e.ent,e.party,e.cat,c.n,c.d,c.w,c.cw,c.vat,c.ret,c.tax,c.site,c.adv,c.pp,c.due,c.ni]); }); });
+      rows.push([e.ent,e.party,mkhType(e.cat),mkhSubName(e.cat),c.n,c.d,c.w,c.cw,c.vat,c.ret,c.tax,c.site,c.adv,c.pp,c.due,c.ni]); }); });
   } else {
     name='المستخلصات-الملاحظات';
-    rows=[['الأهمية','النوع','البند','الجهة','الكود','رقم المستخلص','الملاحظة','الملف']];
+    rows=[['الأهمية','النوع','نوع الأعمال','البند الفرعي','الجهة','الكود','رقم المستخلص','الملاحظة','الملف']];
     mkhFilteredIss().forEach(function(i){ rows.push([
-      {high:'عالية',med:'متوسطة',low:'منخفضة'}[i.sev], MKH_TYPES[i.t]||i.t, i.cat, i.party, i.ent, i.cert, i.msg, i.file]); });
+      {high:'عالية',med:'متوسطة',low:'منخفضة'}[i.sev], MKH_TYPES[i.t]||i.t, mkhType(i.cat), mkhSubName(i.cat), i.party, i.ent, i.cert, i.msg, i.file]); });
   }
   if(typeof XLSX!=='undefined'){
     var wb=XLSX.utils.book_new();
@@ -6462,7 +6500,7 @@ function mkhIdb(mode,val){
 function mkhApply(data){
   if(!MKH_ORIGINAL) MKH_ORIGINAL=MKH;
   MKH=data; MKH_INIT=false;
-  ['mkhCatSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
+  ['mkhTypeSel','mkhCatSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
   var mo=document.getElementById('mkhModal'); if(mo) mo.classList.remove('open');
   initCertsTab();
   if(mkhCurView==='time' && typeof mkhRenderTime==='function') mkhRenderTime();
