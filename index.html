@@ -5896,7 +5896,7 @@ var MKH_TYPE_BY_NO={1:'اعمال الهيكل الخرساني',2:'اعمال �
   15:'اعمال سيراميك وبورسلين',25:'اعمال سيراميك وبورسلين',
   18:'اعمال نجارة',38:'اعمال نجارة',
   30:'اعمال السقالات',32:'اعمال جيبسوم بورد',33:'اعمال كريتال',22:'اعمال التكييفات',34:'اعمال الفيوتيك',31:'اعمال GRC'};
-var MKH_CCS_DEFAULT=['البدروم','الموقع عام','العمارات'], MKH_CFG={subs:{},typeCC:{},ccs:MKH_CCS_DEFAULT.slice()}, MKH_CFG_KEY='mkh_cfg_v1', MKH_W=null;
+var MKH_CCS_DEFAULT=['الموقع عام','البدروم','العمارات'], MKH_CFG={subs:{},typeCC:{},ccs:MKH_CCS_DEFAULT.slice()}, MKH_CFG_KEY='mkh_cfg_v1', MKH_W=null;
 function mkhCfgLoad(){
   var c=null; try{ var s=localStorage.getItem(MKH_CFG_KEY); if(s) c=JSON.parse(s); }catch(e){}
   if(!c||typeof c!=='object') c={};
