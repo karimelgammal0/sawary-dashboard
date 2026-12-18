@@ -1407,7 +1407,7 @@
     </div>
     <div class="filter-group" style="flex:1 1 130px;min-width:120px">
       <label class="filter-label">العمارة / الموقع</label>
-      <select class="filter-select" id="mkhLocSel" onchange="mkhRefresh()"><option value="">الكل</option></select>
+      <select class="filter-select" id="mkhLocSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
     <div class="filter-group" style="flex:0 0 auto;min-width:0">
       <label class="filter-label">من تاريخ</label>
@@ -6101,11 +6101,14 @@ function mkhRebuildFilters(){
     var g={q:'',cc:f.cc,type:f.type,cat:f.cat,party:f.party,loc:f.loc}; g[skip]=''; var s={};
     MKHL.lines.forEach(function(l){ if(mkhLinePass(l,g)) s[fn(l)]=1; }); return s; }
   var sc=facet('cc',function(l){return mkhClsOf(l).cc;}), st=facet('type',function(l){return mkhClsOf(l).type;}),
-      ss=facet('cat',function(l){return mkhClsOf(l).sub;}), sp=facet('party',function(l){return l.e.party||'';});
+      ss=facet('cat',function(l){return mkhClsOf(l).sub;}), sp=facet('party',function(l){return l.e.party||'';}),
+      sl=facet('loc',function(l){return l.loc;});
   mkhFillOpts('mkhCCSel',H.ccs.filter(function(x){return sc[x];}));
   mkhFillOpts('mkhTypeSel',H.types.filter(function(x){return st[x];}));
   var subs=[],seen={}; H.types.forEach(function(t){ (H.subs[t]||[]).forEach(function(s){ if(ss[s]&&!seen[s]){ seen[s]=1; subs.push(s); } }); });
   mkhFillOpts('mkhCatSel',subs);
+  var locs=MKH_LOC_ORDER.filter(function(k){return sl[k];}); Object.keys(sl).forEach(function(k){ if(k&&locs.indexOf(k)<0) locs.push(k); });
+  mkhFillOpts('mkhLocSel',locs);
   mkhFillOpts('mkhPartySel',Object.keys(sp).filter(Boolean).sort(function(x,y){return x.localeCompare(y,'ar');}));
 }
 function mkhFacetChanged(){ mkhRebuildFilters(); mkhRebuildFilters(); mkhRefresh(); }
