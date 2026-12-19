@@ -1398,6 +1398,10 @@
       <select class="filter-select" id="mkhTypeSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
     <div class="filter-group" style="flex:1 1 170px;min-width:140px">
+      <label class="filter-label">تحليل الأعمال</label>
+      <select class="filter-select" id="mkhAnSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
+    </div>
+    <div class="filter-group" style="flex:1 1 170px;min-width:140px">
       <label class="filter-label">البند الفرعي</label>
       <select class="filter-select" id="mkhCatSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
     </div>
@@ -6014,7 +6018,8 @@ function mkhLinePass(l,f,opt){
   if(f.party&&e.party!==f.party) return false;
   if(f.q){ var hay=e._hay||(e._hay=((e.party||'')+' '+(e.ent||'')+' '+(e.work||'')).toLowerCase()); if(hay.indexOf(f.q)<0) return false; }
   if(f.loc&&!(opt&&opt.noLoc)&&l.loc!==f.loc) return false;
-  if(f.cc||f.type||f.cat){ var c=mkhClsOf(l);
+  if(f.cc||f.type||f.cat||f.an){ var c=mkhClsOf(l);
+    if(f.an&&c.an!==f.an) return false;
     if(f.cc&&c.cc!==f.cc) return false; if(f.type&&c.type!==f.type) return false; if(f.cat&&c.sub!==f.cat) return false; }
   return true; }
 
@@ -6099,15 +6104,16 @@ function mkhResetKeys(keys){ var ts=Date.now(); keys.forEach(function(k){ var o=
 function mkhRebuildFilters(){
   if(!MKHL.built) return; var f=mkhGetF(), H=mkhHier();
   function facet(skip,fn){
-    var g={q:'',cc:f.cc,type:f.type,cat:f.cat,party:f.party,loc:f.loc}; g[skip]=''; var s={};
+    var g={q:'',cc:f.cc,type:f.type,cat:f.cat,an:f.an,party:f.party,loc:f.loc}; g[skip]=''; var s={};
     MKHL.lines.forEach(function(l){ if(mkhLinePass(l,g)) s[fn(l)]=1; }); return s; }
   var sc=facet('cc',function(l){return mkhClsOf(l).cc;}), st=facet('type',function(l){return mkhClsOf(l).type;}),
-      ss=facet('cat',function(l){return mkhClsOf(l).sub;}), sp=facet('party',function(l){return l.e.party||'';}),
+      ss=facet('cat',function(l){return mkhClsOf(l).sub;}), sa=facet('an',function(l){return mkhClsOf(l).an;}), sp=facet('party',function(l){return l.e.party||'';}),
       sl=facet('loc',function(l){return l.loc;});
   mkhFillOpts('mkhCCSel',H.ccs.filter(function(x){return sc[x];}));
   mkhFillOpts('mkhTypeSel',H.types.filter(function(x){return st[x];}));
   var subs=[],seen={}; H.types.forEach(function(t){ (H.subs[t]||[]).forEach(function(s){ if(ss[s]&&!seen[s]){ seen[s]=1; subs.push(s); } }); });
   mkhFillOpts('mkhCatSel',subs);
+  mkhFillOpts('mkhAnSel',Object.keys(sa).filter(Boolean).sort(function(x,y){return x.localeCompare(y,'ar');}));
   var locs=MKH_LOC_ORDER.filter(function(k){return sl[k];}); Object.keys(sl).forEach(function(k){ if(k&&locs.indexOf(k)<0) locs.push(k); });
   mkhFillOpts('mkhLocSel',locs);
   mkhFillOpts('mkhPartySel',Object.keys(sp).filter(Boolean).sort(function(x,y){return x.localeCompare(y,'ar');}));
@@ -6399,10 +6405,10 @@ function mkhLocMap(e){
 }
 function mkhGetF(){
   function v(id){ var el=document.getElementById(id); return el?el.value:''; }
-  return {q:(v('mkhSearch')||'').trim().toLowerCase(), cc:v('mkhCCSel'), type:v('mkhTypeSel'), cat:v('mkhCatSel'), party:v('mkhPartySel'), loc:v('mkhLocSel'), from:v('mkhFrom'), to:v('mkhTo')};
+  return {q:(v('mkhSearch')||'').trim().toLowerCase(), cc:v('mkhCCSel'), type:v('mkhTypeSel'), cat:v('mkhCatSel'), an:v('mkhAnSel'), party:v('mkhPartySel'), loc:v('mkhLocSel'), from:v('mkhFrom'), to:v('mkhTo')};
 }
 function mkhCompute(opt){
-  opt=opt||{}; var f=mkhGetF(), out=[], lineF=!!(f.cc||f.type||f.cat||(f.loc&&!opt.noLoc));
+  opt=opt||{}; var f=mkhGetF(), out=[], lineF=!!(f.cc||f.type||f.cat||f.an||(f.loc&&!opt.noLoc));
   MKH.entities.forEach(function(e){
     if(f.party && e.party!==f.party) return;
     if(f.q){ var hay=((e.party||'')+' '+(e.ent||'')+' '+(e.work||'')).toLowerCase(); if(hay.indexOf(f.q)<0) return; }
@@ -6435,7 +6441,7 @@ function mkhSumK(vs,k){ if(!vs.length) return 0; if(vs.every(function(v){return 
   return vs.reduce(function(a,v){return a+(Number(v[k])||0);},0); }
 function mkhFmt(n){ return n==null?'—':mkhN(n); }
 function mkhFmtS(n){ return n==null?'—':mkhS(n); }
-function mkhFltActive(){ var f=mkhGetF(); return !!(f.cc||f.type||f.cat||f.party||f.loc||f.from||f.to||f.q); }
+function mkhFltActive(){ var f=mkhGetF(); return !!(f.cc||f.type||f.cat||f.an||f.party||f.loc||f.from||f.to||f.q); }
 function mkhRenderKpis(vs){
   var part=vs.some(function(v){return v.partial;});
   var set=function(id,k){ var el=document.getElementById(id); if(el) el.textContent=(part&&k!=='works')?'—':mkhFmtS(mkhSumK(vs,k)); };
@@ -6451,7 +6457,7 @@ function mkhRenderNote(vs){
   if(!mkhFltActive()){ el.textContent=''; return; }
   parts.push('المعروض: '+vs.length.toLocaleString('ar-EG')+' جهة');
   if(f.from||f.to) parts.push('فلتر التاريخ: الأرقام = حركة المستخلصات خلال الفترة (الفرق بين التراكمي في آخر الفترة وقبل بدايتها)، والرصيد المستحق في نهاية الفترة');
-  if(f.cc||f.type||f.cat) parts.push('فلتر التصنيف: بيحسب قيمة البنود اللي عليها التصنيف ده (أعمال فقط، من غير توزيع ضريبة أو تأمين)؛ وباقي الأعمدة بتظهر بس للجهات اللي كل بنودها داخلة في الفلتر');
+  if(f.cc||f.type||f.cat||f.an) parts.push('فلتر التصنيف: بيحسب قيمة البنود اللي عليها التصنيف ده (أعمال فقط، من غير توزيع ضريبة أو تأمين)؛ وباقي الأعمدة بتظهر بس للجهات اللي كل بنودها داخلة في الفلتر');
   if(f.loc) parts.push('فلتر العمارة: يحسب '+(f.loc==='بدون'?'قيمة البنود اللي من غير موقع':'قيمة البنود المرتبطة بـ«'+f.loc+'»')+' من آخر مستخلص (تراكمي) — وباقي الأعمدة (ض.ق.م، تأمين…) غير متاحة بالعمارة');
   el.textContent=parts.join(' • ');
 }
@@ -6485,7 +6491,7 @@ function mkhDateClear(id,focus){
   var p=mkhDateParts(id); for(var i=0;i<p.length;i++) p[i].value='';
   var hid=document.getElementById(id); var ch=hid.value!==''; hid.value=''; if(ch) mkhRefresh(); if(focus&&p[0]) p[0].focus(); }
 function mkhResetFilters(){
-  ['mkhSearch','mkhCCSel','mkhTypeSel','mkhCatSel','mkhPartySel','mkhLocSel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+  ['mkhSearch','mkhCCSel','mkhTypeSel','mkhCatSel','mkhAnSel','mkhPartySel','mkhLocSel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
   ['mkhFrom','mkhTo'].forEach(function(id){ var p=mkhDateParts(id); for(var i=0;i<p.length;i++) p[i].value=''; document.getElementById(id).value=''; });
   mkhRebuildFilters(); mkhRefresh();
 }
@@ -6589,7 +6595,7 @@ function mkhFilteredIss(){
   var t=document.getElementById('mkhIssType').value, s=document.getElementById('mkhIssSev').value;
   var q=(document.getElementById('mkhIssSearch').value||'').trim().toLowerCase();
   var f=mkhGetF(), ok=null, cd=null;
-  if(f.cc||f.type||f.cat||f.party||f.q||f.from||f.to){
+  if(f.cc||f.type||f.cat||f.an||f.party||f.q||f.from||f.to){
     ok={}; cd={}; mkhCompute({noLoc:true,noDate:true}).forEach(function(v){ ok[v.e.ent]=1; var m={}; (v.e.certs||[]).forEach(function(c){ m[c.n]=c.d; }); cd[v.e.ent]=m; });
   }
   return MKH.issues.filter(function(i){
@@ -7100,7 +7106,7 @@ function mkhIdb(mode,val){
 function mkhApply(data){
   if(!MKH_ORIGINAL) MKH_ORIGINAL=MKH;
   MKH=data; MKH_INIT=false; MKHL.built=false; MKHL.sel={}; MKHL.selN=0; MKHL.ver++; MKHL._h=null;
-  ['mkhCCSel','mkhTypeSel','mkhCatSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
+  ['mkhCCSel','mkhTypeSel','mkhCatSel','mkhAnSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
   var mo=document.getElementById('mkhModal'); if(mo) mo.classList.remove('open');
   initCertsTab();
   if(mkhCurView==='time' && typeof mkhRenderTime==='function') mkhRenderTime();
