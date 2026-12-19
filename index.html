@@ -1132,7 +1132,9 @@
   #mkhFilters .filter-select { padding:8px 10px; font-size:12.5px; }
   #mkhFilters .mkh-date { height:auto; min-width:0; padding:7px 10px; border-radius:9px; }
   #mkhFltNote:empty { display:none; }
-  .mkh-subtabs { margin:12px 0 14px; gap:2px; }
+  .mkh-subtabs { margin:0 0 12px; gap:2px; }
+  .mkh-ccharts { display:grid; grid-template-columns:repeat(auto-fit,minmax(440px,1fr)); gap:12px; margin-bottom:16px; align-items:start; }
+  .mkh-cc-card { padding:14px 16px; margin:0; }
   .mkh-subtab { padding:9px 16px; font-size:13px; border-radius:8px 8px 0 0; }
   .mkh-subtab.active { background:var(--card); }
   .main-tab.dirty::after { content:'●'; color:#f59e0b; margin-inline-start:6px; font-size:11px; }
@@ -1444,6 +1446,14 @@
     </div>
   </div>
 
+  <div class="mkh-subtabs">
+    <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل التكاليف</button>
+    <button class="mkh-subtab" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
+    <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ مراكز التكلفة والأنواع</button>
+    <button class="mkh-subtab" data-v="time" onclick="mkhView('time')">📅 التوزيع الزمني</button>
+    <button class="mkh-subtab" data-v="iss" onclick="mkhView('iss')">⚠️ الملاحظات والأخطاء <span class="mkh-badge" id="mkhIssCount">0</span></button>
+  </div>
+
   <div class="filters-bar" id="mkhFilters" style="margin-bottom:8px">
     <div class="filter-group mkh-f-search">
       <label class="filter-label">بحث</label>
@@ -1514,13 +1524,6 @@
     </div>
   </div>
 
-  <div class="mkh-subtabs">
-    <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل التكاليف</button>
-    <button class="mkh-subtab" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
-    <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ مراكز التكلفة والأنواع</button>
-    <button class="mkh-subtab" data-v="time" onclick="mkhView('time')">📅 التوزيع الزمني</button>
-    <button class="mkh-subtab" data-v="iss" onclick="mkhView('iss')">⚠️ الملاحظات والأخطاء <span class="mkh-badge" id="mkhIssCount">0</span></button>
-  </div>
 
   <!-- ENTITIES -->
   <div class="mkh-view" id="mkhV_ent" style="display:none">
@@ -1570,6 +1573,7 @@
   <!-- LOG -->
   <div class="mkh-view" id="mkhV_log" style="display:none">
     <div class="kpi-grid kpi-compact" id="mkhCostKpi" style="display:none"></div>
+    <div id="mkhCostCharts" class="mkh-ccharts" style="display:none"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
       <select class="filter-select" id="mkhLogLoc" style="width:auto;min-width:150px" title="العمارة / الموقع" onchange="mkhLogRender()"><option value="">كل العمارات / المواقع</option></select>
       <label style="font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkhLogMod" onchange="mkhLogRender()"> المعدّل يدويًا فقط</label>
@@ -5328,6 +5332,7 @@ function toggleTheme() {
   var btn = document.getElementById('themeToggleBtn');
   btn.textContent = isLight ? '☀️' : '🌙';
   localStorage.setItem('sawari_theme', isLight ? 'light' : 'dark');
+  try{ if(typeof mkhCostChartsRender==='function'&&MKH_INIT) mkhCostChartsRender(); }catch(e){}
 }
 </script>
 
@@ -5942,6 +5947,7 @@ function mkhView(v){
   var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'?'none':'');
   document.querySelectorAll('#mkhTools [data-v]').forEach(function(b){ b.style.display=(b.getAttribute('data-v').split(' ').indexOf(v)>=0?'':'none'); });
   var ck=document.getElementById('mkhCostKpi'); if(ck) ck.style.display=(v==='cost'?'':'none');
+  var cc=document.getElementById('mkhCostCharts'); if(cc) cc.style.display=(v==='cost'?'':'none');
   if(v==='log'||v==='cost') mkhLogRender();
 }
 
@@ -6189,6 +6195,32 @@ function mkhLogLocFill(){
   MKHL.lines.forEach(function(l){ if(l.loc) seen[l.loc]=1; });
   var locs=MKH_LOC_ORDER.filter(function(k){return seen[k];}); Object.keys(seen).forEach(function(k){ if(locs.indexOf(k)<0) locs.push(k); });
   locs.forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=k; el.appendChild(o); }); }
+var mkhCCharts=[], MKH_CC_COL={'العمارات':'#3b82f6','البدروم':'#8b5cf6','تكاليف غير مباشرة':'#f59e0b','غير محدد':'#64748b'}, MKH_CC_PAL=['#10b981','#ec4899','#06b6d4','#ef4444'];
+function mkhCostChartsRender(){
+  var box=document.getElementById('mkhCostCharts'); if(!box||mkhCurView!=='cost') return;
+  mkhCCharts.forEach(function(c){ try{ c.destroy(); }catch(e){} }); mkhCCharts=[]; box.innerHTML='';
+  var G={}, T={}; MKHL.view.forEach(function(l){ var c=mkhClsOf(l), a=c.an||'بدون تحليل أعمال';
+    var g=G[c.cc]||(G[c.cc]={}); g[a]=(g[a]||0)+l.a; T[c.cc]=(T[c.cc]||0)+l.a; });
+  var ccs=Object.keys(G).sort(function(x,y){return T[y]-T[x];});
+  if(!ccs.length){ box.innerHTML='<div style="padding:18px;color:var(--muted);font-size:13px">مفيش بنود تطابق الفلاتر</div>'; return; }
+  if(typeof Chart==='undefined'){ box.innerHTML='<div style="padding:18px;color:var(--muted);font-size:13px">مكتبة الرسوم مش متاحة (محتاجة اتصال بالإنترنت)</div>'; return; }
+  var cs=getComputedStyle(document.body), tx=cs.getPropertyValue('--dim').trim()||'#94a3b8', gr=cs.getPropertyValue('--border').trim()||'#1e293b', pi=0;
+  ccs.forEach(function(cc){
+    var col=MKH_CC_COL[cc]||MKH_CC_PAL[(pi++)%MKH_CC_PAL.length];
+    var rows=Object.keys(G[cc]).map(function(k){return [k,G[cc][k]];}).sort(function(x,y){return y[1]-x[1];});
+    var card=document.createElement('div'); card.className='chart-card mkh-cc-card';
+    card.innerHTML='<div class="chart-title" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span>🏢 '+mkhEsc(cc)+'</span><span style="font-size:12px;color:var(--muted);font-weight:700">'+mkhS(T[cc])+' • '+rows.length+' تحليل</span></div><div style="position:relative;height:'+Math.max(120,rows.length*26+46)+'px"><canvas></canvas></div>';
+    box.appendChild(card);
+    var tot=T[cc];
+    mkhCCharts.push(new Chart(card.querySelector('canvas'),{type:'bar',
+      data:{labels:rows.map(function(r){return r[0];}),datasets:[{data:rows.map(function(r){return r[1];}),backgroundColor:col+'cc',hoverBackgroundColor:col,borderRadius:5,borderSkipped:false,barThickness:16}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:250},
+        plugins:{legend:{display:false},tooltip:{rtl:true,textDirection:'rtl',callbacks:{
+          title:function(i){return i[0].label;},
+          label:function(x){ return 'قيمة الأعمال: '+mkhN(x.raw)+' ج.م'; },
+          afterLabel:function(x){ return tot?('النسبة من '+cc+': '+(x.raw/tot*100).toFixed(1)+'%'):''; }}}},
+        scales:{x:{ticks:{color:tx,maxRotation:0,autoSkip:true,maxTicksLimit:5,callback:function(v){return mkhS(v);}},grid:{color:gr}},y:{ticks:{color:tx,font:{size:11}},grid:{display:false}}}}}));
+  }); }
 function mkhCostKpiRender(){
   var el=document.getElementById('mkhCostKpi'); if(!el) return;
   var V=MKHL.view, sum=0, tot=0, ents={}, cc={}, ty={};
@@ -6257,7 +6289,7 @@ function mkhLogRenderPage(){
     '<span style="margin:0 10px;color:var(--dim);font-size:12px">صفحة '+(MKHL.page+1).toLocaleString('ar-EG')+' من '+pages.toLocaleString('ar-EG')+'</span> '+
     '<button class="mkh-btn" '+(MKHL.page>=pages-1?'disabled':'')+' onclick="mkhLogPage(1)">التالي ›</button>';
   document.getElementById('mkhLogPager').innerHTML=pg;
-  mkhLogStat(); mkhCostKpiRender(); mkhLogBulkRender(); mkhLogSyncChip(); }
+  mkhLogStat(); mkhCostKpiRender(); mkhCostChartsRender(); mkhLogBulkRender(); mkhLogSyncChip(); }
 function mkhLogPage(d){ MKHL.page+=d; mkhLogRenderPage(); var w=document.getElementById('mkhLogWrap'); if(w) w.scrollTop=0; }
 function mkhLogPageSize(v){ MKHL.ps=parseInt(v,10)||100; MKHL.page=0; mkhLogRenderPage(); }
 function mkhLogStat(){
