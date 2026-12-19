@@ -1105,6 +1105,62 @@
   .mkh-bulk { position:sticky; top:0; z-index:6; display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--card);
     border:1px solid var(--accent); border-radius:10px; padding:10px 12px; margin:8px 0 }
   #mkhLogTable td { vertical-align:middle }
+
+  /* ===== تحسينات الشكل ===== */
+  :root { color-scheme: dark; }
+  body.light-theme { color-scheme: light; }
+  select option { background: var(--card); color: var(--text); }
+  .kpi-grid.kpi-compact { grid-template-columns: repeat(auto-fit,minmax(165px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi-compact .kpi-card { padding:10px 14px; border-radius:12px; display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:10px; align-items:center; }
+  .kpi-compact .kpi-card:hover { transform:none; box-shadow:none; }
+  .kpi-compact .kpi-card::before { height:2px; border-radius:12px 12px 0 0; }
+  .kpi-compact .kpi-icon { grid-row:1 / span 3; width:32px; height:32px; font-size:15px; margin:0; border-radius:9px; }
+  .kpi-compact .kpi-label { font-size:11px; margin:0; font-weight:600; }
+  .kpi-compact .kpi-value { font-size:16px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kpi-compact .kpi-sub { font-size:10px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mkhFilters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px 12px; align-items:end; padding:14px 16px; border-radius:14px; }
+  #mkhFilters .filter-group { min-width:0 !important; flex:none !important; }
+  @media (min-width:1100px) {
+    #mkhFilters { grid-template-columns:repeat(12,minmax(0,1fr)); }
+    #mkhFilters > .filter-group { grid-column:span 2; order:1; }
+    #mkhFilters > .mkh-f-search { grid-column:span 6; order:7; }
+    #mkhFilters > .filter-group:nth-last-child(3) { grid-column:span 3; order:8; }
+    #mkhFilters > .filter-group:nth-last-child(2) { grid-column:span 3; order:9; }
+    #mkhFilters > .filter-group:last-child { grid-column:span 2; order:6; }
+  }
+  @media (max-width:1099px) { #mkhFilters .mkh-f-search { grid-column:1 / -1; } }
+  #mkhFilters .filter-select { padding:8px 10px; font-size:12.5px; }
+  #mkhFilters .mkh-date { height:auto; min-width:0; padding:7px 10px; border-radius:9px; }
+  #mkhFltNote:empty { display:none; }
+  .mkh-subtabs { margin:12px 0 14px; gap:2px; }
+  .mkh-subtab { padding:9px 16px; font-size:13px; border-radius:8px 8px 0 0; }
+  .mkh-subtab.active { background:var(--card); }
+  .main-tab.dirty::after { content:'●'; color:#f59e0b; margin-inline-start:6px; font-size:11px; }
+  #mkhLogTable thead th { position:sticky; top:0; z-index:2; background:var(--card); }
+  #mkhLogTable td, #mkhEntTable td, #mkhCatTable td { padding-top:8px; padding-bottom:8px; }
+  .mkh-cs { border-radius:7px; padding:5px 8px; font-size:11.5px; }
+
+  /* ===== الوضع النهاري: ألوان وخطوط واضحة ===== */
+  body.light-theme { --surface:#f8fafc; --muted:#475569; --dim:#334155; --border:#d7dee8; }
+  body.light-theme select option { background:#fff; color:#0f172a; }
+  body.light-theme .filter-select, body.light-theme .mkh-cs, body.light-theme .mkh-date, body.light-theme .mkh-btn, body.light-theme #mkhLogTable select { background:#fff; color:#0f172a; border-color:#cbd5e1; }
+  body.light-theme .mkh-d { color:#0f172a; }
+  body.light-theme .mkh-btn { color:#334155; }
+  body.light-theme .mkh-btn:hover { color:var(--accent); border-color:var(--accent); }
+  body.light-theme .filter-label, body.light-theme .kpi-label, body.light-theme .kpi-sub { color:#475569; }
+  body.light-theme .kpi-value { color:#0f172a; }
+  body.light-theme .table-wrap table th, body.light-theme thead th { color:#334155; font-weight:700; background:#f1f5f9; }
+  body.light-theme .table-wrap table td, body.light-theme td { color:#1e293b; }
+  body.light-theme .mkh-subtab { color:#475569; }
+  body.light-theme .mkh-subtab.active { color:var(--accent); background:#fff; }
+  body.light-theme .mkh-legend span { color:#334155; }
+  body.light-theme .filters-bar, body.light-theme .table-section, body.light-theme .chart-card, body.light-theme .kpi-card { box-shadow:0 1px 3px rgba(15,23,42,.07); }
+  body.light-theme .mkh-sel td { background:rgba(59,130,246,.10); }
+  body.light-theme #mkhLogTable thead th { background:#f1f5f9; }
+  body.light-theme .file-card-status.embedded { background:#e2e8f0; color:#334155; }
+  body.light-theme .file-card-status.loaded { background:#d1fae5; color:#047857; }
+  body.light-theme .file-card-title, body.light-theme .file-card-name { color:#0f172a; }
+  body.light-theme .mkh-badge { color:#fff; }
 </style>
 </head>
 
@@ -1379,16 +1435,20 @@
       <div style="font-size:22px;font-weight:900;color:var(--text)">📑 المستخلصات — التكلفة الفعلية</div>
       <div style="font-size:12px;color:var(--muted);margin-top:4px" id="mkhMeta">-</div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap" id="mkhTools">
       <button class="mkh-btn" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
-      <button class="mkh-btn" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
-      <button class="mkh-btn" onclick="mkhExport('certs')">⬇️ تصدير المستخلصات</button>
-      <button class="mkh-btn" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
-      <button class="mkh-btn" onclick="mkhExport('issues')">⬇️ تصدير الملاحظات</button>
+      <button class="mkh-btn" data-v="cost log" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
+      <button class="mkh-btn" data-v="ent" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
+      <button class="mkh-btn" data-v="ent cat time" onclick="mkhExport('certs')">⬇️ تصدير المستخلصات</button>
+      <button class="mkh-btn" data-v="iss" onclick="mkhExport('issues')">⬇️ تصدير الملاحظات</button>
     </div>
   </div>
 
   <div class="filters-bar" id="mkhFilters" style="margin-bottom:8px">
+    <div class="filter-group mkh-f-search">
+      <label class="filter-label">بحث</label>
+      <input class="filter-select" id="mkhSearch" placeholder="مقاول، كود، بند، مجموعة، تصنيف..." oninput="mkhRefresh()" style="cursor:text">
+    </div>
     <div class="filter-group" style="flex:1 1 150px;min-width:130px">
       <label class="filter-label">مركز التكلفة</label>
       <select class="filter-select" id="mkhCCSel" onchange="mkhFacetChanged()"><option value="">الكل</option></select>
@@ -1420,15 +1480,10 @@
     <div class="filter-group" style="flex:0 0 auto;min-width:0;justify-content:flex-end">
       <button class="mkh-btn" style="padding:6px 10px;font-size:11px" onclick="mkhResetFilters()">↺ إعادة تعيين</button>
     </div>
-    <div style="flex-basis:100%;height:0"></div>
-    <div class="filter-group" style="flex:1 1 100%">
-      <label class="filter-label">بحث بالاسم أو الكود</label>
-      <input class="filter-select" id="mkhSearch" placeholder="اسم مورد أو مقاول أو كود..." oninput="mkhRefresh()">
-    </div>
   </div>
   <div id="mkhFltNote" style="font-size:12px;color:var(--muted);margin:0 0 16px;min-height:16px"></div>
 
-  <div class="kpi-grid" id="mkhKpiGrid">
+  <div class="kpi-grid kpi-compact" id="mkhKpiGrid">
     <div class="kpi-card" style="--kpi-color:#3b82f6;--kpi-glow:rgba(59,130,246,0.1)">
       <div class="kpi-icon">🏗️</div><div class="kpi-label">حجم الأعمال التراكمي</div>
       <div class="kpi-value" id="mkhWorks">-</div><div class="kpi-sub">قيمة الأعمال بدون ض.ق.م</div>
@@ -1463,7 +1518,6 @@
     <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل التكاليف</button>
     <button class="mkh-subtab" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
     <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ مراكز التكلفة والأنواع</button>
-    <button class="mkh-subtab" data-v="log" onclick="mkhView('log')">📒 لوج البنود</button>
     <button class="mkh-subtab" data-v="time" onclick="mkhView('time')">📅 التوزيع الزمني</button>
     <button class="mkh-subtab" data-v="iss" onclick="mkhView('iss')">⚠️ الملاحظات والأخطاء <span class="mkh-badge" id="mkhIssCount">0</span></button>
   </div>
@@ -1515,16 +1569,8 @@
 
   <!-- LOG -->
   <div class="mkh-view" id="mkhV_log" style="display:none">
-    <div class="kpi-grid" id="mkhCostKpi" style="display:none"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-      <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
-      <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhSyncPush()">💾 حفظ على السيرفر</button>
-      <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
-      <button class="mkh-btn" onclick="mkhTokOpen()">🔑 إعداد الحفظ</button>
-      <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
-    </div>
+    <div class="kpi-grid kpi-compact" id="mkhCostKpi" style="display:none"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-      <input class="filter-select" id="mkhLogQ" style="min-width:260px" placeholder="بحث في أي حاجة: مقاول، كود، بند، مجموعة، نوع أعمال، مركز تكلفة، موقع..." oninput="mkhLogRender()">
       <select class="filter-select" id="mkhLogLoc" style="width:auto;min-width:150px" title="العمارة / الموقع" onchange="mkhLogRender()"><option value="">كل العمارات / المواقع</option></select>
       <label style="font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkhLogMod" onchange="mkhLogRender()"> المعدّل يدويًا فقط</label>
       <select class="filter-select" style="width:auto" onchange="mkhLogPageSize(this.value)"><option value="50">50 في الصفحة</option><option value="100" selected>100 في الصفحة</option><option value="200">200 في الصفحة</option><option value="500">500 في الصفحة</option></select>
@@ -2226,6 +2272,19 @@
   <div style="max-width:720px;margin:0 auto">
     <div style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:6px">⚙️ إعدادات البيانات</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:28px">ارفع ملفات Excel المحدّثة — البيانات تُحفظ في المتصفح وتظل بعد الـ Refresh</div>
+
+    <!-- Classification sync -->
+    <div class="file-card" style="margin-bottom:16px;display:block">
+      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">📒 حفظ تصنيف البنود</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">تصنيف لوج البنود بيتخزن في المتصفح فورًا، ومن هنا تحفظه على السيرفر عشان يفتح من أي جهاز.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:0">
+      <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
+      <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhSyncPush()">💾 حفظ على السيرفر</button>
+      <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
+      <button class="mkh-btn" onclick="mkhTokOpen()">🔑 إعداد الحفظ</button>
+      <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
+    </div>
+    </div>
 
     <!-- File cards -->
     <div style="display:flex;flex-direction:column;gap:16px" id="settingsFileCards"></div>
@@ -5881,6 +5940,7 @@ function mkhView(v){
   if(v==='cat') mkhRenderCat();
   if(v==='time') mkhRenderTime();
   var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'?'none':'');
+  document.querySelectorAll('#mkhTools [data-v]').forEach(function(b){ b.style.display=(b.getAttribute('data-v').split(' ').indexOf(v)>=0?'':'none'); });
   var ck=document.getElementById('mkhCostKpi'); if(ck) ck.style.display=(v==='cost'?'':'none');
   if(v==='log'||v==='cost') mkhLogRender();
 }
@@ -6136,7 +6196,7 @@ function mkhCostKpiRender(){
   V.forEach(function(l){ var c=mkhClsOf(l); sum+=l.a; ents[l.e.ent]=1; cc[c.cc]=(cc[c.cc]||0)+l.a; ty[c.type]=(ty[c.type]||0)+l.a; });
   function top(o){ var b='—',m=null; for(var k in o){ if(m==null||o[k]>m){ m=o[k]; b=k; } } return [b,m||0]; }
   var tc=top(cc), tt=top(ty), pc=tot?sum/tot*100:0;
-  function card(col,ic,lb,val,sub){ return '<div class="kpi-card" style="--kpi-color:'+col+';--kpi-glow:'+col+'1a"><div class="kpi-icon">'+ic+'</div><div class="kpi-label">'+lb+'</div><div class="kpi-value" style="'+(val.length>16?'font-size:18px':'')+'">'+mkhEsc(val)+'</div><div class="kpi-sub">'+sub+'</div></div>'; }
+  function card(col,ic,lb,val,sub){ return '<div class="kpi-card" style="--kpi-color:'+col+';--kpi-glow:'+col+'1a"><div class="kpi-icon">'+ic+'</div><div class="kpi-label">'+lb+'</div><div class="kpi-value" title="'+mkhEsc(val)+'">'+mkhEsc(val)+'</div><div class="kpi-sub">'+sub+'</div></div>'; }
   el.innerHTML=
     card('#3b82f6','🏗️','إجمالي التكلفة (أعمال)',mkhS(sum),'بدون ض.ق.م — '+mkhN(sum)+' ج.م')+
     card('#10b981','📐','نسبة من إجمالي الأعمال',pc.toFixed(1)+'%','من '+mkhS(tot))+
@@ -6146,7 +6206,7 @@ function mkhCostKpiRender(){
     card('#ec4899','🧱','أعلى نوع أعمال',tt[0],mkhS(tt[1])+(sum?' — '+(tt[1]/sum*100).toFixed(0)+'%':'')); }
 function mkhLogCompute(){
   mkhLinesBuild(); var f=mkhGetF(); mkhLogLocFill(); f.loc=(document.getElementById('mkhLogLoc')||{}).value||'';
-  var q=((document.getElementById('mkhLogQ')||{}).value||'').trim().toLowerCase();
+  var q=f.q; f.q='';
   var onlyMod=!!(document.getElementById('mkhLogMod')||{}).checked;
   var qs=q?q.split(/\s+/).filter(Boolean):[];
   var arr=MKHL.lines.filter(function(l){
@@ -6359,10 +6419,12 @@ function mkhClsMerge(a,b){
   return m; }
 function mkhSyncMsg(t){ MKHL.msg=t; mkhLogSyncChip(); }
 function mkhLogSyncChip(){
+  var sb0=document.getElementById('grpSettingsBtn'); if(sb0) sb0.classList.toggle('dirty',!!MKHL.dirty);
   var el=document.getElementById('mkhLogSync'); if(!el) return;
   var tok=false; try{ tok=!!localStorage.getItem(MKHL_TOK); }catch(e){}
   var t=MKHL.msg||(MKHL.dirty?'✏️ تعديلات لسه متحفظتش على السيرفر':'☁️ التصنيف متزامن');
   if(MKHL.dirty&&!MKHL.msg) t+=tok?' — دوس «حفظ على السيرفر»':' — محفوظة في المتصفح ده بس، اعمل «إعداد الحفظ» مرة واحدة';
+  var sb=document.getElementById('grpSettingsBtn'); if(sb) sb.classList.toggle('dirty',!!MKHL.dirty);
   el.textContent=t; el.style.borderColor=MKHL.dirty?'#f59e0b':'#10b981'; el.style.color=MKHL.dirty?'#f59e0b':'#10b981'; }
 function mkhAfterRemote(){
   MKHL.ver++; mkhClsSaveLocal(); mkhRebuildFilters();
