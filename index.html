@@ -1681,30 +1681,6 @@
   </div>
 </div>
 
-<div class="mkh-modal" id="mkhTokModal" onclick="if(event.target===this)mkhTokClose()">
-  <div class="mkh-modal-box" style="width:min(660px,100%)">
-    <div class="mkh-modal-head">
-      <div style="font-size:18px;font-weight:900">🔑 إعداد حفظ التصنيف على السيرفر</div>
-      <button class="mkh-btn" onclick="mkhTokClose()">✕ إغلاق</button>
-    </div>
-    <div class="mkh-modal-body" style="line-height:2;font-size:13px">
-      <div>التصنيف بيتحفظ في ملف <b>classification.json</b> جوه الريبو، فيفتح معاك من أي جهاز. الحفظ محتاج مفتاح GitHub مرة واحدة على كل جهاز:</div>
-      <ol style="margin:8px 22px;color:var(--dim)">
-        <li>GitHub ← Settings ← Developer settings ← Personal access tokens ← <b>Fine-grained tokens</b> ← Generate new token</li>
-        <li>Repository access: <b>Only select repositories</b> واختار <b>sawary-dashboard</b></li>
-        <li>Permissions ← Repository permissions ← <b>Contents: Read and write</b></li>
-        <li>انسخ المفتاح وحطه تحت</li>
-      </ol>
-      <input class="filter-select" id="mkhTokIn" type="password" style="width:100%" placeholder="github_pat_..." autocomplete="off">
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhTokSave()">✔ حفظ المفتاح</button>
-        <button class="mkh-btn" onclick="document.getElementById('mkhTokIn').value='';mkhTokSave()">🗑 مسح المفتاح من المتصفح ده</button>
-      </div>
-      <div style="margin-top:12px;font-size:11px;color:var(--muted)">المفتاح بيتخزن في المتصفح ده بس ومش بيتبعت لأي حد غير GitHub. ما تشاركوش مع حد. القراءة مش محتاجة مفتاح.</div>
-    </div>
-  </div>
-</div>
-
 <div class="tab-panel" id="tabSales">
 
 <div class="main" style="padding-top:24px">
@@ -2280,12 +2256,12 @@
     <!-- Classification sync -->
     <div class="file-card" style="margin-bottom:16px;display:block">
       <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">📒 حفظ تصنيف البنود</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">تصنيف لوج البنود بيتخزن في المتصفح فورًا، ومن هنا تحفظه على السيرفر عشان يفتح من أي جهاز.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">تصنيف لوج البنود بيتخزن في المتصفح فورًا، ومن هنا تحفظه على Supabase عشان يفتح من أي جهاز من غير أي مفتاح.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:0">
       <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
       <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhSyncPush()">💾 حفظ على السيرفر</button>
       <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
-      <button class="mkh-btn" onclick="mkhTokOpen()">🔑 إعداد الحفظ</button>
+      <button class="mkh-btn" onclick="if(confirm('هيرفع كل التصنيف الموجود في المتصفح ده على Supabase ويكتب فوق اللي هناك. متأكد؟')) mkhSyncPush(true)">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     </div>
@@ -5985,7 +5961,7 @@ mkhCfgLoad();
 /* ================= لوج البنود والتصنيف (تصنيف كل بند على حدة + حفظ على GitHub) ================= */
 var MKHL={built:false,lines:[],byKey:{},byEnt:{},cls:null,ver:1,dirty:false,sel:{},selN:0,last:-1,page:0,ps:100,sk:'a',sd:-1,view:[],
   _h:null,_hv:-1,_ev:-1,_ec:{},sha:null,msg:'',busy:false};
-var MKHL_KEY='mkh_cls_v2', MKHL_TOK='mkh_gh_tok', MKHL_REPO='karimelgammal0/sawary-dashboard', MKHL_FILE='classification.json';
+var MKHL_KEY='mkh_cls_v2';
 var MKHL_COL=new Intl.Collator('ar',{numeric:true});
 
 function mkhClsBlank(){ return {v:2,updated:0,cfg:{ccs:[],types:[],subs:{},ren:{cc:{},type:{},sub:{}},hide:{cc:[],type:[],sub:[]}},lines:{}}; }
@@ -6424,22 +6400,7 @@ function mkhCfgImport(ev){
     }catch(e){ alert('الملف مش ملف تصنيف صالح'); } };
   r.readAsText(f); }
 
-/* ---- المزامنة مع GitHub ---- */
-function mkhB64(s){ return btoa(unescape(encodeURIComponent(s))); }
-function mkhUnB64(b){ return decodeURIComponent(escape(atob(String(b).replace(/\s/g,'')))); }
-function mkhGh(path,opt){
-  var tok=''; try{ tok=localStorage.getItem(MKHL_TOK)||''; }catch(e){}
-  var h={'Accept':'application/vnd.github+json'}; if(tok) h.Authorization='Bearer '+tok;
-  opt=opt||{}; if(opt.headers) Object.keys(opt.headers).forEach(function(k){ h[k]=opt.headers[k]; });
-  return fetch('https://api.github.com/repos/'+MKHL_REPO+'/'+path,{method:opt.method||'GET',headers:h,body:opt.body}); }
-function mkhGhRead(){
-  return mkhGh('contents/'+MKHL_FILE+'?ref=main&t='+Date.now()).then(function(r){
-    if(r.status===404) return {sha:null,data:null};
-    if(!r.ok) throw {st:r.status};
-    return r.json().then(function(j){
-      if(j.content&&j.encoding==='base64') return {sha:j.sha,data:JSON.parse(mkhUnB64(j.content))};
-      return mkhGh('contents/'+MKHL_FILE+'?ref=main&t='+Date.now(),{headers:{'Accept':'application/vnd.github.raw'}}).then(function(r2){
-        if(!r2.ok) throw {st:r2.status}; return r2.text().then(function(t){ return {sha:j.sha,data:JSON.parse(t)}; }); }); }); }); }
+/* ---- المزامنة مع Supabase ---- */
 function mkhClsMerge(a,b){
   var m=mkhClsNorm(JSON.parse(JSON.stringify(a)));
   m.updated=Math.max(a.updated||0,b.updated||0);
@@ -6453,49 +6414,67 @@ function mkhSyncMsg(t){ MKHL.msg=t; mkhLogSyncChip(); }
 function mkhLogSyncChip(){
   var sb0=document.getElementById('grpSettingsBtn'); if(sb0) sb0.classList.toggle('dirty',!!MKHL.dirty);
   var el=document.getElementById('mkhLogSync'); if(!el) return;
-  var tok=false; try{ tok=!!localStorage.getItem(MKHL_TOK); }catch(e){}
   var t=MKHL.msg||(MKHL.dirty?'✏️ تعديلات لسه متحفظتش على السيرفر':'☁️ التصنيف متزامن');
-  if(MKHL.dirty&&!MKHL.msg) t+=tok?' — دوس «حفظ على السيرفر»':' — محفوظة في المتصفح ده بس، اعمل «إعداد الحفظ» مرة واحدة';
+  if(MKHL.dirty&&!MKHL.msg) t+=' — دوس «حفظ على السيرفر»';
   var sb=document.getElementById('grpSettingsBtn'); if(sb) sb.classList.toggle('dirty',!!MKHL.dirty);
   el.textContent=t; el.style.borderColor=MKHL.dirty?'#f59e0b':'#10b981'; el.style.color=MKHL.dirty?'#f59e0b':'#10b981'; }
 function mkhAfterRemote(){
   MKHL.ver++; mkhClsSaveLocal(); mkhRebuildFilters();
   if(MKH_INIT){ mkhRefresh(); } }
+var MKH_SB={url:'https://lyvqfhgqlhjieiehzdxj.supabase.co',key:'sb_publishable_17XmXggJesuX07jwYEiOWw_IXMujqLQ'}, MKH_SB_LAST='mkh_sb_last';
+function mkhSb(path,opt){ opt=opt||{};
+  var h={apikey:MKH_SB.key,'Content-Type':'application/json'}; if(opt.headers) Object.keys(opt.headers).forEach(function(k){ h[k]=opt.headers[k]; });
+  return fetch(MKH_SB.url+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body}).then(function(r){
+    if(!r.ok) throw {st:r.status}; return r; }); }
+function mkhSbLast(){ try{ return Number(localStorage.getItem(MKH_SB_LAST))||0; }catch(e){ return 0; } }
+function mkhSbSetLast(v){ try{ localStorage.setItem(MKH_SB_LAST,String(v)); }catch(e){} }
+function mkhSbRead(since){
+  var lines={}, maxT=0, off=0;
+  function page(){
+    return mkhSb('cls_lines?select=k,cc,type,an,sub,t&t=gt.'+since+'&order=t.asc,k.asc&limit=1000&offset='+off).then(function(r){ return r.json(); }).then(function(a){
+      a.forEach(function(x){ var o={t:Number(x.t)||0}; if(x.cc) o.cc=x.cc; if(x.type) o.type=x.type; if(x.an) o.an=x.an; if(x.sub) o.sub=x.sub; lines[x.k]=o; if(o.t>maxT) maxT=o.t; });
+      off+=a.length; if(a.length>=1000) return page(); }); }
+  return page().then(function(){ return mkhSb('cls_cfg?select=cfg,updated&id=eq.1').then(function(r){ return r.json(); }); })
+    .then(function(c){ var cfg=(c[0]&&c[0].cfg)||null; return {lines:lines,maxT:maxT,cfg:cfg,updated:(c[0]&&Number(c[0].updated))||0,n:Object.keys(lines).length}; }); }
+function mkhSbMerge(r){
+  var remote=mkhClsNorm({updated:r.updated,cfg:r.cfg||{},lines:r.lines});
+  MKHL.cls=mkhClsMerge(MKHL.cls,remote); }
 function mkhSyncPull(manual){
   if(MKHL.busy) return; MKHL.busy=true; mkhSyncMsg('⏳ جاري تحميل التصنيف من السيرفر…');
-  return mkhGhRead().then(function(r){
-    MKHL.busy=false; if(!r.data){ MKHL.msg=''; mkhLogSyncChip(); return; }
-    var remote=mkhClsNorm(r.data); MKHL.sha=r.sha;
-    MKHL.cls=MKHL.dirty?mkhClsMerge(MKHL.cls,remote):remote;
-    MKHL.msg=''; mkhAfterRemote(); if(manual) mkhLogToast('تم تحديث التصنيف من السيرفر');
-  }).catch(function(e){
+  var since=Object.keys(MKHL.cls.lines).length?mkhSbLast():0;
+  return mkhSbRead(since).then(function(r){
     MKHL.busy=false;
-    return fetch('classification.json?t='+Date.now()).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-      var remote=mkhClsNorm(d); MKHL.cls=MKHL.dirty?mkhClsMerge(MKHL.cls,remote):remote; MKHL.msg=''; mkhAfterRemote();
-    }).catch(function(){ MKHL.msg=manual?'⚠️ تعذر الاتصال بالسيرفر':''; mkhLogSyncChip(); }); }); }
+    if(!r.n&&!r.cfg&&!since){ return mkhLoadFile(manual,'⚠️ قاعدة البيانات فاضية — من الإعدادات دوس «رفع كل التصنيف الحالي» أول مرة'); }
+    mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT);
+    MKHL.msg=''; mkhAfterRemote(); if(manual) mkhLogToast('تم تحديث التصنيف من السيرفر');
+  }).catch(function(e){ MKHL.busy=false; return mkhLoadFile(manual,'⚠️ تعذر الاتصال بالسيرفر (شغال على آخر نسخة محفوظة)'); }); }
+function mkhLoadFile(manual,warn){
+  return fetch('classification.json?t='+Date.now()).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+    var remote=mkhClsNorm(d); MKHL.cls=(MKHL.dirty||Object.keys(MKHL.cls.lines).length)?mkhClsMerge(MKHL.cls,remote):remote; MKHL.msg=manual||warn?warn:''; mkhAfterRemote();
+  }).catch(function(){ MKHL.msg=manual?warn:''; mkhLogSyncChip(); }); }
 function mkhLogToast(m){ var el=document.getElementById('mkhLogToast'); if(el){ el.textContent='✔ '+m; el.style.opacity=1; clearTimeout(MKHL._tt); MKHL._tt=setTimeout(function(){ el.style.opacity=0; },3500); } }
-function mkhSyncPush(){
-  var tok=''; try{ tok=localStorage.getItem(MKHL_TOK)||''; }catch(e){}
-  if(!tok){ mkhTokOpen(); return; }
+function mkhSbWrite(rows,cfg){
+  var chunks=[]; for(var i=0;i<rows.length;i+=500) chunks.push(rows.slice(i,i+500));
+  var h={Prefer:'resolution=merge-duplicates,return=minimal'};
+  var p=Promise.resolve();
+  chunks.forEach(function(c,ix){ p=p.then(function(){ mkhSyncMsg('⏳ جاري الحفظ… '+Math.min(rows.length,(ix+1)*500).toLocaleString('ar-EG')+' / '+rows.length.toLocaleString('ar-EG'));
+    return mkhSb('cls_lines?on_conflict=k',{method:'POST',headers:h,body:JSON.stringify(c)}); }); });
+  return p.then(function(){ return mkhSb('cls_cfg?on_conflict=id',{method:'POST',headers:h,body:JSON.stringify([{id:1,cfg:cfg,updated:Date.now()}])}); }); }
+function mkhSyncPush(all){
   if(MKHL.busy) return; MKHL.busy=true; mkhSyncMsg('⏳ جاري الحفظ على السيرفر…');
-  mkhGhRead().then(function(r){
-    if(r.data) MKHL.cls=mkhClsMerge(MKHL.cls,mkhClsNorm(r.data));
-    MKHL.cls.updated=Date.now();
-    var body={message:'تحديث تصنيف البنود',content:mkhB64(JSON.stringify(MKHL.cls)),branch:'main'}; if(r.sha) body.sha=r.sha;
-    return mkhGh('contents/'+MKHL_FILE,{method:'PUT',body:JSON.stringify(body)}); })
-  .then(function(r){ if(!r.ok) throw {st:r.status}; return r.json(); })
-  .then(function(j){ MKHL.busy=false; MKHL.sha=j.content&&j.content.sha; MKHL.dirty=false; MKHL.msg=''; mkhAfterRemote();
-    mkhLogToast('اتحفظ التصنيف على السيرفر'); if(mkhCurView==='log'||mkhCurView==='cost') mkhLogRenderPage(); })
-  .catch(function(e){ MKHL.busy=false;
-    var s=e&&e.st; MKHL.msg=(s===401||s===403)?'⚠️ التوكن مش صالح أو ملوش صلاحية كتابة — راجع «إعداد الحفظ»':(s===409||s===422)?'⚠️ حصل تعارض أثناء الحفظ — جرّب تاني':'⚠️ تعذر الحفظ على السيرفر (محفوظ في المتصفح)';
+  var since=all===true?0:mkhSbLast();
+  var step=all===true?Promise.resolve():mkhSbRead(since).then(function(r){ mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT); });
+  step.then(function(){
+    var L=MKHL.cls.lines, base=all===true?0:mkhSbLast(), maxT=0, rows=[];
+    Object.keys(L).forEach(function(k){ var o=L[k], t=Number(o.t)||0; if(t>maxT) maxT=t;
+      if(all===true||t>base) rows.push({k:k,cc:o.cc||null,type:o.type||null,an:o.an||null,sub:o.sub||null,t:t}); });
+    MKHL._pmax=maxT; MKHL.cls.updated=Date.now();
+    return mkhSbWrite(rows,MKHL.cls.cfg).then(function(){ return rows.length; }); })
+  .then(function(n){ MKHL.busy=false; mkhSbSetLast(Math.max(mkhSbLast(),MKHL._pmax||0)); MKHL.dirty=false; MKHL.msg=''; mkhAfterRemote();
+    mkhLogToast('اتحفظ التصنيف على السيرفر ('+n.toLocaleString('ar-EG')+' بند)'); if(mkhCurView==='log'||mkhCurView==='cost') mkhLogRenderPage(); })
+  .catch(function(e){ MKHL.busy=false; var s=e&&e.st;
+    MKHL.msg=(s===401||s===403)?'⚠️ مفيش صلاحية كتابة على Supabase — راجع سياسات الجداول (ملف supabase_setup.sql)':(s===404)?'⚠️ الجداول مش موجودة على Supabase — شغّل ملف supabase_setup.sql':'⚠️ تعذر الحفظ على السيرفر (محفوظ في المتصفح ده)';
     mkhLogSyncChip(); }); }
-function mkhTokOpen(){ var el=document.getElementById('mkhTokIn'); try{ el.value=localStorage.getItem(MKHL_TOK)||''; }catch(e){}
-  document.getElementById('mkhTokModal').classList.add('open'); }
-function mkhTokClose(){ document.getElementById('mkhTokModal').classList.remove('open'); }
-function mkhTokSave(){
-  var v=(document.getElementById('mkhTokIn').value||'').trim();
-  try{ if(v) localStorage.setItem(MKHL_TOK,v); else localStorage.removeItem(MKHL_TOK); }catch(e){ alert('تعذر الحفظ في المتصفح'); return; }
-  mkhTokClose(); MKHL.msg=''; mkhLogSyncChip(); if(v&&MKHL.dirty) mkhSyncPush(); }
 window.addEventListener('beforeunload',function(e){ if(MKHL.dirty){ e.preventDefault(); e.returnValue=''; } });
 
 var MKH_LOC_ORDER=['عمارة 1','عمارة 2','عمارة 3','عمارة 4','عمارة 5','عمارة 6','عمارة 7','عمارة 8','عمارة 9','بلازا','السور','الجراجات','بدون'];
