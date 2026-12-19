@@ -5970,7 +5970,7 @@ function mkhDefCls(l){ return {cc:mkhRen('cc',mkhDefCC(l)),type:mkhRen('type',mk
 function mkhClsOf(l){
   if(l._v===MKHL.ver) return l._c;
   var d=mkhDefCls(l), ov=MKHL.cls.lines[l.k];
-  var c={cc:(ov&&ov.cc)||d.cc,type:(ov&&ov.type)||d.type,sub:(ov&&ov.sub)||d.sub,mod:!!(ov&&(ov.cc||ov.type||ov.sub)),def:d};
+  var c={cc:(ov&&ov.cc)||d.cc,type:(ov&&ov.type)||d.type,sub:(ov&&ov.sub)||d.sub,an:(ov&&ov.an)||'',mod:!!(ov&&(ov.cc||ov.type||ov.sub)),def:d};
   l._v=MKHL.ver; l._c=c; return c; }
 
 function mkhHier(){
@@ -6090,9 +6090,10 @@ function mkhApplyCls(keys,patch){
     var cc=patch.cc||cur.cc, ty=patch.type||cur.type, sb=patch.sub||cur.sub;
     if(patch.type&&!patch.sub&&patch.type!==cur.type&&mkhSubsOf(ty).indexOf(cur.sub)<0) sb='غير محدد';
     var ov={t:ts}; if(cc!==d.cc) ov.cc=cc; if(ty!==d.type) ov.type=ty; if(sb!==d.sub) ov.sub=sb;
+    if(cur.an) ov.an=cur.an;
     MKHL.cls.lines[k]=ov; });
   mkhClsTouch(); }
-function mkhResetKeys(keys){ var ts=Date.now(); keys.forEach(function(k){ if(MKHL.cls.lines[k]) MKHL.cls.lines[k]={t:ts}; }); mkhClsTouch(); }
+function mkhResetKeys(keys){ var ts=Date.now(); keys.forEach(function(k){ var o=MKHL.cls.lines[k]; if(o){ var n={t:ts}; if(o.an) n.an=o.an; MKHL.cls.lines[k]=n; } }); mkhClsTouch(); }
 
 /* ---- فلاتر الشريط العلوي (مبنية على التقسيم) ---- */
 function mkhRebuildFilters(){
@@ -6118,7 +6119,7 @@ function mkhD(n){ return n==null||n===''?'':Number(n).toLocaleString('ar-EG',{ma
 function mkhLogSortVal(l,k){
   switch(k){ case 'ent': return l.e.ent; case 'party': return l.e.party||''; case 'cert': return Number(l.e.lastcert)||0;
     case 'g': return l.g; case 'd': return l.d; case 'q': return Number(l.q)||0; case 'u': return l.u; case 'p': return Number(l.p)||0;
-    case 'a': return l.a; case 'loc': return l.loc; case 'cc': return mkhClsOf(l).cc; case 'type': return mkhClsOf(l).type; case 'sub': return mkhClsOf(l).sub; }
+    case 'a': return l.a; case 'loc': return l.loc; case 'cc': return mkhClsOf(l).cc; case 'type': return mkhClsOf(l).type; case 'sub': return mkhClsOf(l).sub; case 'an': return mkhClsOf(l).an; }
   return 0; }
 function mkhLogCompute(){
   mkhLinesBuild(); var f=mkhGetF();
@@ -6129,9 +6130,9 @@ function mkhLogCompute(){
     if(!mkhLinePass(l,f)) return false;
     if(onlyMod&&!mkhClsOf(l).mod) return false;
     if(qs.length){ var c=mkhClsOf(l), hs=(l._h||(l._h=((l.e.party||'')+' '+l.e.ent+' '+l.g+' '+l.d+' '+l.u+' '+l.loc).toLowerCase()))+' ';
-      hs+=(c.cc+' '+c.type+' '+c.sub).toLowerCase(); for(var i=0;i<qs.length;i++){ if(hs.indexOf(qs[i])<0) return false; } }
+      hs+=(c.cc+' '+c.type+' '+c.sub+' '+c.an).toLowerCase(); for(var i=0;i<qs.length;i++){ if(hs.indexOf(qs[i])<0) return false; } }
     return true; });
-  var k=MKHL.sk, d=MKHL.sd, strK={ent:1,party:1,g:1,d:1,u:1,loc:1,cc:1,type:1,sub:1}[k];
+  var k=MKHL.sk, d=MKHL.sd, strK={ent:1,party:1,g:1,d:1,u:1,loc:1,cc:1,type:1,sub:1,an:1}[k];
   arr.sort(function(x,y){ var a=mkhLogSortVal(x,k), b=mkhLogSortVal(y,k);
     return d*(strK?MKHL_COL.compare(String(a),String(b)):(a-b)); });
   return arr; }
@@ -6155,6 +6156,7 @@ function mkhLogRenderPage(){
       '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'cc\',this)">'+mkhOpts(H.ccs,c.cc)+'<option value="__new__">➕ جديد…</option></select></td>'+
       '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'type\',this)">'+mkhOpts(H.types,c.type)+'<option value="__new__">➕ جديد…</option></select></td>'+
       '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'sub\',this)">'+mkhOpts(subs,c.sub)+'<option value="__new__">➕ جديد…</option></select></td>'+
+      '<td style="font-size:12px;white-space:normal;min-width:130px">'+E(c.an)+'</td>'+
       '<td class="mkh-num" style="font-weight:800;color:'+(l.a<0?'#f87171':'inherit')+'">'+mkhD(l.a)+'</td>'+
       '<td class="mkh-num">'+(l.q?mkhD(l.q):'')+'</td><td style="font-size:11px">'+E(l.u)+'</td>'+
       '<td class="mkh-num">'+(l.p?mkhD(l.p):'')+'</td>'+
@@ -6162,12 +6164,12 @@ function mkhLogRenderPage(){
       '<td style="font-size:11px">'+E(l.loc)+'</td>'+
       '<td class="mkh-num">'+E(l.e.lastcert||'—')+'</td>'+
       '<td style="text-align:center">'+(c.mod?'<span title="تصنيف معدّل يدويًا" style="color:#f59e0b">●</span>':'')+'</td></tr>'); }
-  var cols=[['ent','الكود'],['party','المقاول / المورد'],['d','البند'],['cc','مركز التكلفة'],['type','نوع الأعمال'],['sub','البند الفرعي'],['a','الإجمالي'],
+  var cols=[['ent','الكود'],['party','المقاول / المورد'],['d','البند'],['cc','مركز التكلفة'],['type','نوع الأعمال'],['sub','البند الفرعي'],['an','تحليل الأعمال'],['a','الإجمالي'],
     ['q','الكمية'],['u','الوحدة'],['p','السعر'],['g','المجموعة'],['loc','الموقع'],['cert','آخر مستخلص']];
   var th='<tr><th><input type="checkbox" title="تحديد كل بنود الصفحة" onclick="mkhLogSelPage(this.checked)"></th>'+cols.map(function(c){
     var ar=MKHL.sk===c[0]?(MKHL.sd>0?' ▲':' ▼'):''; return '<th style="cursor:pointer;white-space:nowrap" onclick="mkhLogSort(\''+c[0]+'\')">'+c[1]+ar+'</th>'; }).join('')+'<th></th></tr>';
   document.querySelector('#mkhLogTable thead').innerHTML=th;
-  document.querySelector('#mkhLogTable tbody').innerHTML=h.join('')||'<tr><td colspan="15" style="text-align:center;padding:30px;color:var(--muted)">مفيش بنود تطابق الفلاتر</td></tr>';
+  document.querySelector('#mkhLogTable tbody').innerHTML=h.join('')||'<tr><td colspan="16" style="text-align:center;padding:30px;color:var(--muted)">مفيش بنود تطابق الفلاتر</td></tr>';
   var pg='<button class="mkh-btn" '+(MKHL.page<=0?'disabled':'')+' onclick="mkhLogPage(-1)">‹ السابق</button> '+
     '<span style="margin:0 10px;color:var(--dim);font-size:12px">صفحة '+(MKHL.page+1).toLocaleString('ar-EG')+' من '+pages.toLocaleString('ar-EG')+'</span> '+
     '<button class="mkh-btn" '+(MKHL.page>=pages-1?'disabled':'')+' onclick="mkhLogPage(1)">التالي ›</button>';
@@ -6245,15 +6247,15 @@ function mkhLogAfter(msg){
 function mkhLogExport(){
   mkhLinesBuild(); var src=mkhLogCompute();
   var head=['الكود','المقاول / المورد','المجلد (نوع التوريد الأصلي)','رقم آخر مستخلص','تاريخ آخر مستخلص','المجموعة','البند','الكمية','الوحدة','السعر',
-    'الإجمالي','الموقع (المنطقة)','رقم العمارة','كل المواقع المذكورة في البند','مركز التكلفة','نوع الأعمال','البند الفرعي','تصنيف معدّل يدويًا'];
+    'الإجمالي','الموقع (المنطقة)','رقم العمارة','كل المواقع المذكورة في البند','مركز التكلفة','نوع الأعمال','البند الفرعي','تحليل الاعمال','تصنيف معدّل يدويًا'];
   var rows=[head];
   src.forEach(function(l){
     var c=mkhClsOf(l), m=/^عمارة (\d+)$/.exec(l.loc), all=l.diff?'':mkhLocsOf(l.g+' '+l.d).join('، ');
     rows.push([l.e.ent,l.e.party||'',l.e.cat||'',(l.e.lastcert==null?'':Number(l.e.lastcert)),l.e.date||'',l.g,l.d,
-      (l.q==null||l.q===''?'':Number(l.q)),l.u,(l.p==null||l.p===''?'':Number(l.p)),Number(l.a)||0,l.loc,(m?Number(m[1]):''),all,c.cc,c.type,c.sub,c.mod?'نعم':'']); });
+      (l.q==null||l.q===''?'':Number(l.q)),l.u,(l.p==null||l.p===''?'':Number(l.p)),Number(l.a)||0,l.loc,(m?Number(m[1]):''),all,c.cc,c.type,c.sub,c.an,c.mod?'نعم':'']); });
   if(typeof XLSX==='undefined'){ mkhDownloadRows(rows,'لوج-البنود'); return; }
   var ws=XLSX.utils.aoa_to_sheet(rows), n=rows.length;
-  ws['!cols']=[8,28,26,10,12,20,48,10,8,11,14,14,9,22,16,24,22,10].map(function(w){ return {wch:w}; });
+  ws['!cols']=[8,28,26,10,12,20,48,10,8,11,14,14,9,22,16,24,22,24,10].map(function(w){ return {wch:w}; });
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:n-1,c:head.length-1}})};
   for(var r=1;r<n;r++){ [7,9,10].forEach(function(ci){ var cell=ws[XLSX.utils.encode_cell({r:r,c:ci})]; if(cell&&cell.t==='n') cell.z='#,##0.00'; }); }
   var wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
