@@ -1135,6 +1135,10 @@
   .mkh-subtabs { margin:0 0 12px; gap:2px; }
   .mkh-ccharts { display:grid; grid-template-columns:repeat(auto-fit,minmax(440px,1fr)); gap:12px; margin-bottom:16px; align-items:start; }
   .mkh-cc-card { padding:14px 16px; margin:0; }
+  .mkh-cc-tools { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--dim); margin:2px 0 8px; }
+  .mkh-cc-tools .mkh-btn { padding:3px 10px; font-size:11.5px; }
+  .mkh-cc-scroll { max-height:520px; overflow-y:auto; overflow-x:hidden; }
+  body.mkh-is-locked .mkh-editonly { display:none !important; }
   .mkh-subtab { padding:9px 16px; font-size:13px; border-radius:8px 8px 0 0; }
   .mkh-subtab.active { background:var(--card); }
   .main-tab.dirty::after { content:'●'; color:#f59e0b; margin-inline-start:6px; font-size:11px; }
@@ -2260,12 +2264,13 @@
     <!-- Classification sync -->
     <div class="file-card" style="margin-bottom:16px;display:block">
       <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">📒 حفظ تصنيف البنود</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">التعديلات بتتحفظ تلقائيًا على Supabase أول بأول وتفتح من أي جهاز. التعديل محتاج زرار «تعديل» وباسورد.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">الصفحة بتفتح «قراءة فقط». دوس «🔒 تعديل» وادخل الباسورد عشان تغيّر التصنيف، وكل تعديل بيتحفظ تلقائيًا على Supabase ويظهر على أي جهاز. «رفع كل التصنيف» و«إدارة التصنيفات» بيظهروا في وضع التعديل بس.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:0">
       <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
       <button class="mkh-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
-      <button class="mkh-btn" onclick="mkhForceUpload()">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     </div>
@@ -6178,32 +6183,70 @@ function mkhLogLocFill(){
   MKHL.lines.forEach(function(l){ if(l.loc) seen[l.loc]=1; });
   var locs=MKH_LOC_ORDER.filter(function(k){return seen[k];}); Object.keys(seen).forEach(function(k){ if(locs.indexOf(k)<0) locs.push(k); });
   locs.forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=k; el.appendChild(o); }); }
-var mkhCCharts=[], MKH_CC_COL={'العمارات':'#3b82f6','البدروم':'#8b5cf6','تكاليف غير مباشرة':'#f59e0b','غير محدد':'#64748b'}, MKH_CC_PAL=['#10b981','#ec4899','#06b6d4','#ef4444'];
+var mkhCCharts={}, mkhCTree={}, mkhCExp={}, MKH_CC_COL={'العمارات':'#3b82f6','البدروم':'#8b5cf6','تكاليف غير مباشرة':'#f59e0b','غير محدد':'#64748b'}, MKH_CC_PAL=['#10b981','#ec4899','#06b6d4','#ef4444'], MKH_LV=['نوع الأعمال','تحليل الأعمال','البند الفرعي'];
+function mkhTreeBuild(){
+  var R={};
+  MKHL.view.forEach(function(l){ var c=mkhClsOf(l), n=R[c.cc]||(R[c.cc]={v:0,ch:{}}); n.v+=l.a;
+    [c.type||'غير محدد', c.an||'بدون تحليل أعمال', c.sub||'غير محدد'].forEach(function(k){ var m=n.ch[k]||(n.ch[k]={v:0,ch:{}}); m.v+=l.a; n=m; }); });
+  return R; }
+function mkhTreeRows(cc){
+  var out=[], exp=mkhCExp[cc]||(mkhCExp[cc]={});
+  (function walk(node,lv,path,parentV){
+    Object.keys(node.ch).map(function(k){return [k,node.ch[k]];}).sort(function(a,b){return b[1].v-a[1].v;}).forEach(function(e){
+      var pth=path+'\u0001'+e[0], has=lv<2&&Object.keys(e[1].ch).length>0, open=has&&!!exp[pth];
+      out.push({name:e[0],v:e[1].v,lv:lv,path:pth,has:has,open:open,pv:parentV,pname:path?path.split('\u0001').slice(1).join(' ‹ '):''});
+      if(open) walk(e[1],lv+1,pth,e[1].v); }); })(mkhCTree[cc],0,'',mkhCTree[cc].v);
+  return out; }
+function mkhCcToggle(cc,path){ var e=mkhCExp[cc]||(mkhCExp[cc]={}); if(e[path]) delete e[path]; else e[path]=1; mkhCcDraw(cc); }
+function mkhCcAll(cc,open){
+  var e=mkhCExp[cc]={}; if(open){ (function walk(node,lv,path){ Object.keys(node.ch).forEach(function(k){ var p=path+'\u0001'+k; if(lv<2&&Object.keys(node.ch[k].ch).length){ e[p]=1; walk(node.ch[k],lv+1,p); } }); })(mkhCTree[cc],0,''); }
+  mkhCcDraw(cc); }
+function mkhCcLevel(cc,n){ // يفتح حتى مستوى n (1=أنواع فقط، 2=+تحليل، 3=+بند فرعي)
+  var e=mkhCExp[cc]={}; (function walk(node,lv,path){ if(lv>=n-1) return; Object.keys(node.ch).forEach(function(k){ var p=path+'\u0001'+k; if(Object.keys(node.ch[k].ch).length){ e[p]=1; walk(node.ch[k],lv+1,p); } }); })(mkhCTree[cc],0,'');
+  mkhCcDraw(cc); }
+function mkhCcDraw(cc){
+  var card=document.querySelector('.mkh-cc-card[data-cc="'+cc.replace(/"/g,'&quot;')+'"]'); if(!card||typeof Chart==='undefined') return;
+  var sc=card.querySelector('.mkh-cc-scroll'), top=sc?sc.scrollTop:0;
+  if(mkhCCharts[cc]){ try{ mkhCCharts[cc].destroy(); }catch(e){} }
+  var rows=mkhTreeRows(cc), tot=mkhCTree[cc].v, col=card.dataset.col;
+  var cs=getComputedStyle(document.body), tx=cs.getPropertyValue('--dim').trim()||'#94a3b8', tt=cs.getPropertyValue('--text').trim()||'#e2e8f0', gr=cs.getPropertyValue('--border').trim()||'#1e293b';
+  card.querySelector('.mkh-cc-h').textContent=mkhS(tot)+' • '+rows.length.toLocaleString('ar-EG')+' صف ظاهر';
+  var box=card.querySelector('.mkh-cc-inner'); box.style.height=Math.max(110,rows.length*25+40)+'px'; box.innerHTML='<canvas></canvas>';
+  var alpha=['cc','99','66'];
+  var plug={id:'mkhTreeLbl',afterDatasetsDraw:function(ch){
+    var x=ch.ctx, ca=ch.chartArea, ys=ch.scales.y; x.save(); x.textBaseline='middle'; x.direction='rtl';
+    rows.forEach(function(r,i){ var y=ys.getPixelForValue(i), ax=ca.left-6-r.lv*16;
+      x.textAlign='right'; x.fillStyle=r.has?col:tx; x.font='700 12px Cairo,sans-serif'; if(r.has) x.fillText(r.open?'▾':'◂',ax,y);
+      var w=Math.max(40,ax-16-4), nm=r.name; x.font=(r.lv===0?'800 ':'600 ')+'11.5px Cairo,sans-serif'; x.fillStyle=r.lv===0?tt:tx;
+      if(x.measureText(nm).width>w){ while(nm.length>3&&x.measureText(nm+'…').width>w) nm=nm.slice(0,-1); nm+='…'; }
+      x.fillText(nm,ax-16,y); });
+    x.restore(); }};
+  mkhCCharts[cc]=new Chart(box.querySelector('canvas'),{type:'bar',plugins:[plug],
+    data:{labels:rows.map(function(r){return r.name;}),datasets:[{data:rows.map(function(r){return r.v;}),
+      backgroundColor:rows.map(function(r){return col+alpha[r.lv];}),hoverBackgroundColor:col,borderRadius:4,borderSkipped:false,barThickness:15}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:0},layout:{padding:{left:230}},
+      onClick:function(e,els,ch){ var r=rows[Math.round(ch.scales.y.getValueForPixel(e.y))]; if(r&&r.has){ var pt=r.path; setTimeout(function(){ mkhCcToggle(cc,pt); },0); } },
+      onHover:function(e,els,ch){ var r=rows[Math.round(ch.scales.y.getValueForPixel(e.y))]; e.native.target.style.cursor=(r&&r.has)?'pointer':'default'; },
+      plugins:{legend:{display:false},tooltip:{rtl:true,textDirection:'rtl',callbacks:{
+        title:function(i){ var r=rows[i[0].dataIndex]; return (r.pname?r.pname+' ‹ ':'')+r.name; },
+        label:function(x){ var r=rows[x.dataIndex]; return MKH_LV[r.lv]+': '+mkhN(r.v)+' ج.م'; },
+        afterLabel:function(x){ var r=rows[x.dataIndex], a=[]; if(r.lv>0&&r.pv) a.push('النسبة من الأب: '+(r.v/r.pv*100).toFixed(1)+'%'); if(tot) a.push('النسبة من '+cc+': '+(r.v/tot*100).toFixed(1)+'%'); if(r.has) a.push(r.open?'اضغط للطي':'اضغط لفتح التفاصيل'); return a; }}}},
+      scales:{x:{position:'top',min:(rows.some(function(r){return r.v<0;})?undefined:0),ticks:{color:tx,maxRotation:0,autoSkip:true,maxTicksLimit:5,callback:function(v){return mkhS(v);}},grid:{color:gr}},y:{ticks:{display:false},grid:{display:false}}}}});
+  sc.scrollTop=top; }
 function mkhCostChartsRender(){
   var box=document.getElementById('mkhCostCharts'); if(!box||mkhCurView!=='cost') return;
-  mkhCCharts.forEach(function(c){ try{ c.destroy(); }catch(e){} }); mkhCCharts=[]; box.innerHTML='';
-  var G={}, T={}; MKHL.view.forEach(function(l){ var c=mkhClsOf(l), a=c.an||'بدون تحليل أعمال';
-    var g=G[c.cc]||(G[c.cc]={}); g[a]=(g[a]||0)+l.a; T[c.cc]=(T[c.cc]||0)+l.a; });
-  var ccs=Object.keys(G).sort(function(x,y){return T[y]-T[x];});
+  Object.keys(mkhCCharts).forEach(function(k){ try{ mkhCCharts[k].destroy(); }catch(e){} }); mkhCCharts={}; box.innerHTML='';
+  mkhCTree=mkhTreeBuild(); var ccs=Object.keys(mkhCTree).sort(function(x,y){return mkhCTree[y].v-mkhCTree[x].v;});
   if(!ccs.length){ box.innerHTML='<div style="padding:18px;color:var(--muted);font-size:13px">مفيش بنود تطابق الفلاتر</div>'; return; }
   if(typeof Chart==='undefined'){ box.innerHTML='<div style="padding:18px;color:var(--muted);font-size:13px">مكتبة الرسوم مش متاحة (محتاجة اتصال بالإنترنت)</div>'; return; }
-  var cs=getComputedStyle(document.body), tx=cs.getPropertyValue('--dim').trim()||'#94a3b8', gr=cs.getPropertyValue('--border').trim()||'#1e293b', pi=0;
+  var pi=0;
   ccs.forEach(function(cc){
-    var col=MKH_CC_COL[cc]||MKH_CC_PAL[(pi++)%MKH_CC_PAL.length];
-    var rows=Object.keys(G[cc]).map(function(k){return [k,G[cc][k]];}).sort(function(x,y){return y[1]-x[1];});
-    var card=document.createElement('div'); card.className='chart-card mkh-cc-card';
-    card.innerHTML='<div class="chart-title" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span>🏢 '+mkhEsc(cc)+'</span><span style="font-size:12px;color:var(--muted);font-weight:700">'+mkhS(T[cc])+' • '+rows.length+' تحليل</span></div><div style="position:relative;height:'+Math.max(120,rows.length*26+46)+'px"><canvas></canvas></div>';
-    box.appendChild(card);
-    var tot=T[cc];
-    mkhCCharts.push(new Chart(card.querySelector('canvas'),{type:'bar',
-      data:{labels:rows.map(function(r){return r[0];}),datasets:[{data:rows.map(function(r){return r[1];}),backgroundColor:col+'cc',hoverBackgroundColor:col,borderRadius:5,borderSkipped:false,barThickness:16}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:250},
-        plugins:{legend:{display:false},tooltip:{rtl:true,textDirection:'rtl',callbacks:{
-          title:function(i){return i[0].label;},
-          label:function(x){ return 'قيمة الأعمال: '+mkhN(x.raw)+' ج.م'; },
-          afterLabel:function(x){ return tot?('النسبة من '+cc+': '+(x.raw/tot*100).toFixed(1)+'%'):''; }}}},
-        scales:{x:{ticks:{color:tx,maxRotation:0,autoSkip:true,maxTicksLimit:5,callback:function(v){return mkhS(v);}},grid:{color:gr}},y:{ticks:{color:tx,font:{size:11}},grid:{display:false}}}}}));
-  }); }
+    var col=MKH_CC_COL[cc]||MKH_CC_PAL[(pi++)%MKH_CC_PAL.length], q=JSON.stringify(cc).replace(/"/g,'&quot;');
+    var card=document.createElement('div'); card.className='chart-card mkh-cc-card'; card.dataset.cc=cc; card.dataset.col=col;
+    card.innerHTML='<div class="chart-title" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><span>🏢 '+mkhEsc(cc)+'</span><span class="mkh-cc-h" style="font-size:12px;color:var(--muted);font-weight:700"></span></div>'+
+      '<div class="mkh-cc-tools"><span>المستوى:</span><button class="mkh-btn" onclick="mkhCcLevel('+q+',1)">أنواع</button><button class="mkh-btn" onclick="mkhCcLevel('+q+',2)">+ تحليل</button><button class="mkh-btn" onclick="mkhCcLevel('+q+',3)">+ بند فرعي</button><span style="color:var(--muted);font-size:11px">أو اضغط على أي صف فيه ◂ لفتحه</span></div>'+
+      '<div class="mkh-cc-scroll"><div class="mkh-cc-inner" style="position:relative"></div></div>';
+    box.appendChild(card); mkhCcDraw(cc); }); }
 function mkhCostKpiRender(){
   var el=document.getElementById('mkhCostKpi'); if(!el) return;
   var V=MKHL.view, sum=0, tot=0, ents={}, cc={}, ty={};
@@ -6466,6 +6509,7 @@ function mkhEditUI(){
   var lv=document.getElementById('mkhV_log'); if(lv) lv.classList.toggle('mkh-locked',!MKHL.edit);
   if(!MKHL.edit){ MKHL.sel={}; MKHL.selN=0; }
   var tl=document.getElementById('mkhTools'); if(tl) tl.classList.toggle('mkh-locked',!MKHL.edit);
+  document.body.classList.toggle('mkh-is-locked',!MKHL.edit);
   if(MKH_INIT&&(mkhCurView==='log'||mkhCurView==='cost')) mkhLogRenderPage();
   mkhLogSyncChip(); }
 function mkhEditLock(){ MKHL.edit=false; try{ sessionStorage.removeItem('mkh_pw'); }catch(e){} mkhEditUI(); }
