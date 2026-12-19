@@ -1141,6 +1141,9 @@
   #mkhLogTable thead th { position:sticky; top:0; z-index:2; background:var(--card); }
   #mkhLogTable td, #mkhEntTable td, #mkhCatTable td { padding-top:8px; padding-bottom:8px; }
   .mkh-cs { border-radius:7px; padding:5px 8px; font-size:11.5px; }
+  .mkh-locked .mkh-editonly { display:none !important; }
+  .mkh-cs[disabled] { appearance:none; -webkit-appearance:none; background:transparent !important; border-color:transparent !important; color:var(--text) !important; opacity:1; cursor:default; padding-inline:0; max-width:none; }
+  #mkhV_log .mkh-editonly { }
 
   /* ===== الوضع النهاري: ألوان وخطوط واضحة ===== */
   body.light-theme { --surface:#f8fafc; --muted:#475569; --dim:#334155; --border:#d7dee8; }
@@ -1438,7 +1441,8 @@
       <div style="font-size:12px;color:var(--muted);margin-top:4px" id="mkhMeta">-</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="mkhTools">
-      <button class="mkh-btn" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
+      <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
+      <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
       <button class="mkh-btn" data-v="cost log" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
       <button class="mkh-btn" data-v="ent" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
       <button class="mkh-btn" data-v="ent cat time" onclick="mkhExport('certs')">⬇️ تصدير المستخلصات</button>
@@ -1576,10 +1580,10 @@
     <div id="mkhCostCharts" class="mkh-ccharts" style="display:none"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
       <select class="filter-select" id="mkhLogLoc" style="width:auto;min-width:150px" title="العمارة / الموقع" onchange="mkhLogRender()"><option value="">كل العمارات / المواقع</option></select>
-      <label style="font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkhLogMod" onchange="mkhLogRender()"> المعدّل يدويًا فقط</label>
+      <label class="mkh-editonly" style="font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center"><input type="checkbox" id="mkhLogMod" onchange="mkhLogRender()"> المعدّل يدويًا فقط</label>
       <select class="filter-select" style="width:auto" onchange="mkhLogPageSize(this.value)"><option value="50">50 في الصفحة</option><option value="100" selected>100 في الصفحة</option><option value="200">200 في الصفحة</option><option value="500">500 في الصفحة</option></select>
-      <button class="mkh-btn" onclick="mkhLogSelAll()">☑ تحديد كل المعروض</button>
-      <button class="mkh-btn" onclick="mkhLogSelNone()">☐ إلغاء التحديد</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhLogSelAll()">☑ تحديد كل المعروض</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhLogSelNone()">☐ إلغاء التحديد</button>
     </div>
     <div id="mkhLogInfo" style="font-size:12px;color:var(--dim);margin:6px 0"></div>
     <div id="mkhBulk" class="mkh-bulk" style="display:none"></div>
@@ -2256,12 +2260,12 @@
     <!-- Classification sync -->
     <div class="file-card" style="margin-bottom:16px;display:block">
       <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">📒 حفظ تصنيف البنود</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">تصنيف لوج البنود بيتخزن في المتصفح فورًا، ومن هنا تحفظه على Supabase عشان يفتح من أي جهاز من غير أي مفتاح.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">التعديلات بتتحفظ تلقائيًا على Supabase أول بأول وتفتح من أي جهاز. التعديل محتاج زرار «تعديل» وباسورد.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:0">
       <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
-      <button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhSyncPush()">💾 حفظ على السيرفر</button>
+      <button class="mkh-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
-      <button class="mkh-btn" onclick="if(confirm('هيرفع كل التصنيف الموجود في المتصفح ده على Supabase ويكتب فوق اللي هناك. متأكد؟')) mkhSyncPush(true)">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
+      <button class="mkh-btn" onclick="mkhForceUpload()">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
     </div>
     </div>
@@ -5909,7 +5913,7 @@ function initCertsTab(){
   document.getElementById('mkhIssLegend').innerHTML=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];})
     .map(function(k){ return '<span>'+mkhEsc(MKH_TYPES[k]||k)+': <b>'+cnt[k].toLocaleString('ar-EG')+'</b></span>'; }).join('');
 
-  mkhRebuildFilters(); mkhView('cost'); mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
+  mkhRebuildFilters(); mkhView('cost'); mkhEditUI(); mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
 }
 
 function mkhView(v){
@@ -5978,8 +5982,9 @@ function mkhClsLoadLocal(){
   var o=null; try{ o=JSON.parse(localStorage.getItem(MKHL_KEY)||'null'); }catch(e){}
   MKHL.cls=mkhClsNorm(o&&o.cls); MKHL.dirty=!!(o&&o.dirty); }
 function mkhClsSaveLocal(){ try{ localStorage.setItem(MKHL_KEY,JSON.stringify({cls:MKHL.cls,dirty:MKHL.dirty})); return true; }catch(e){ return false; } }
-function mkhClsTouch(){ MKHL.cls.updated=Date.now(); MKHL.dirty=true; MKHL.ver++; mkhClsSaveLocal(); mkhLogSyncChip(); }
+function mkhClsTouch(){ MKHL.cls.updated=Date.now(); MKHL.dirty=true; MKHL.edits=(MKHL.edits||0)+1; MKHL.ver++; mkhClsSaveLocal(); mkhLogSyncChip(); mkhAutoSave(); }
 mkhClsLoadLocal();
+MKHL.edit=false; try{ MKHL.edit=!!sessionStorage.getItem('mkh_pw'); }catch(e){}
 
 /* ---- بناء سطور اللوج: آخر مستخلص تراكمي لكل جهة ---- */
 function mkhLoc1(t){ var ls=mkhLocsOf(t); return ls.length?ls[0]:'بدون'; }
@@ -6064,6 +6069,7 @@ function mkhLinePass(l,f,opt){
 
 /* ---- إضافة / تعديل / حذف عناصر ---- */
 function mkhAddItem(kind,parentType){
+  if(!MKHL.edit) return null;
   var label={cc:'مركز التكلفة',type:'نوع الأعمال',sub:'البند الفرعي'}[kind];
   if(kind==='sub'&&!parentType){ alert('اختار نوع الأعمال الأول'); return null; }
   var n=prompt('اسم '+label+' الجديد'+(kind==='sub'?(' (تحت نوع الأعمال: '+parentType+')'):'')+':'); if(!n) return null;
@@ -6128,6 +6134,7 @@ function mkhMvGo(){
 
 /* ---- تطبيق التصنيف على سطر أو أكتر ---- */
 function mkhApplyCls(keys,patch){
+  if(!MKHL.edit) return;
   var ts=Date.now();
   keys.forEach(function(k){
     var l=MKHL.byKey[k]; if(!l) return; var cur=mkhClsOf(l), d=cur.def;
@@ -6137,7 +6144,7 @@ function mkhApplyCls(keys,patch){
     if(cur.an) ov.an=cur.an;
     MKHL.cls.lines[k]=ov; });
   mkhClsTouch(); }
-function mkhResetKeys(keys){ var ts=Date.now(); keys.forEach(function(k){ var o=MKHL.cls.lines[k]; if(o){ var n={t:ts}; if(o.an) n.an=o.an; MKHL.cls.lines[k]=n; } }); mkhClsTouch(); }
+function mkhResetKeys(keys){ if(!MKHL.edit) return; var ts=Date.now(); keys.forEach(function(k){ var o=MKHL.cls.lines[k]; if(o){ var n={t:ts}; if(o.an) n.an=o.an; MKHL.cls.lines[k]=n; } }); mkhClsTouch(); }
 
 /* ---- فلاتر الشريط العلوي (مبنية على التقسيم) ---- */
 function mkhRebuildFilters(){
@@ -6235,18 +6242,19 @@ function mkhOpts(arr,cur,none){
   if(!has) h+='<option value="'+E(cur)+'" selected>'+E(cur)+'</option>';
   return h; }
 function mkhLogRenderPage(){
+  var lv=document.getElementById('mkhV_log'); if(lv) lv.classList.toggle('mkh-locked',!MKHL.edit);
   var V=MKHL.view, ps=MKHL.ps, pages=Math.max(1,Math.ceil(V.length/ps)); if(MKHL.page>=pages) MKHL.page=pages-1;
   var from=MKHL.page*ps, to=Math.min(V.length,from+ps), H=mkhHier(), E=mkhEsc, h=[];
   for(var i=from;i<to;i++){ var l=V[i], c=mkhClsOf(l), sel=MKHL.sel[l.k]?1:0, ei=MKH.entities.indexOf(l.e);
-    var subs=(H.subs[c.type]||['غير محدد']);
+    var subs=(H.subs[c.type]||['غير محدد']), dis=MKHL.edit?'':' disabled';
     h.push('<tr'+(sel?' class="mkh-sel"':'')+'>'+
-      '<td><input type="checkbox" '+(sel?'checked ':'')+'onclick="mkhLogSel('+i+',event)"></td>'+
+      '<td><input type="checkbox" '+(sel?'checked ':'')+dis+' onclick="mkhLogSel('+i+',event)"></td>'+
       '<td class="mkh-num" style="color:var(--muted)">'+E(l.e.ent)+'</td>'+
       '<td style="max-width:170px;white-space:normal;line-height:1.4"><span class="mkh-link" onclick="mkhOpen('+ei+')">'+E(l.e.party||'—')+'</span></td>'+
       '<td style="min-width:230px;max-width:300px;white-space:normal;line-height:1.5">'+E(l.d)+'</td>'+
-      '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'cc\',this)">'+mkhOpts(H.ccs,c.cc)+'<option value="__new__">➕ جديد…</option></select></td>'+
-      '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'type\',this)">'+mkhOpts(H.types,c.type)+'<option value="__new__">➕ جديد…</option></select></td>'+
-      '<td><select class="mkh-cs" onchange="mkhLogSet('+i+',\'sub\',this)">'+mkhOpts(subs,c.sub)+'<option value="__new__">➕ جديد…</option></select></td>'+
+      '<td><select class="mkh-cs"'+dis+' onchange="mkhLogSet('+i+',\'cc\',this)">'+mkhOpts(H.ccs,c.cc)+'<option value="__new__">➕ جديد…</option></select></td>'+
+      '<td><select class="mkh-cs"'+dis+' onchange="mkhLogSet('+i+',\'type\',this)">'+mkhOpts(H.types,c.type)+'<option value="__new__">➕ جديد…</option></select></td>'+
+      '<td><select class="mkh-cs"'+dis+' onchange="mkhLogSet('+i+',\'sub\',this)">'+mkhOpts(subs,c.sub)+'<option value="__new__">➕ جديد…</option></select></td>'+
       '<td style="font-size:12px;white-space:normal;min-width:130px">'+E(c.an)+'</td>'+
       '<td class="mkh-num" style="font-weight:800;color:'+(l.a<0?'#f87171':'inherit')+'">'+mkhD(l.a)+'</td>'+
       '<td class="mkh-num">'+(l.q?mkhD(l.q):'')+'</td><td style="font-size:11px">'+E(l.u)+'</td>'+
@@ -6257,7 +6265,7 @@ function mkhLogRenderPage(){
       '<td style="text-align:center">'+(c.mod?'<span title="تصنيف معدّل يدويًا" style="color:#f59e0b">●</span>':'')+'</td></tr>'); }
   var cols=[['ent','الكود'],['party','المقاول / المورد'],['d','البند'],['cc','مركز التكلفة'],['type','نوع الأعمال'],['sub','البند الفرعي'],['an','تحليل الأعمال'],['a','الإجمالي'],
     ['q','الكمية'],['u','الوحدة'],['p','السعر'],['g','المجموعة'],['loc','الموقع'],['cert','آخر مستخلص']];
-  var th='<tr><th><input type="checkbox" title="تحديد كل بنود الصفحة" onclick="mkhLogSelPage(this.checked)"></th>'+cols.map(function(c){
+  var th='<tr><th><input type="checkbox" title="تحديد كل بنود الصفحة"'+(MKHL.edit?'':' disabled')+' onclick="mkhLogSelPage(this.checked)"></th>'+cols.map(function(c){
     var ar=MKHL.sk===c[0]?(MKHL.sd>0?' ▲':' ▼'):''; return '<th style="cursor:pointer;white-space:nowrap" onclick="mkhLogSort(\''+c[0]+'\')">'+c[1]+ar+'</th>'; }).join('')+'<th></th></tr>';
   document.querySelector('#mkhLogTable thead').innerHTML=th;
   document.querySelector('#mkhLogTable tbody').innerHTML=h.join('')||'<tr><td colspan="16" style="text-align:center;padding:30px;color:var(--muted)">مفيش بنود تطابق الفلاتر</td></tr>';
@@ -6309,7 +6317,7 @@ function mkhLogBulkRender(){
     '<select id="mkhBkSub" class="mkh-cs" onchange="mkhLogBulkChg(\'sub\',this)">'+subOpts+'<option value="__new__">➕ جديد…</option></select>'+
     '<button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="mkhLogBulkApply()">✔ تطبيق على المحدد</button>'+
     '<button class="mkh-btn" onclick="mkhLogBulkReset()">↺ رجوع للتلقائي</button>'+
-    '<button class="mkh-btn" onclick="mkhLogSelNone()">✕ إلغاء التحديد</button>'; }
+    '<button class="mkh-btn mkh-editonly" onclick="mkhLogSelNone()">✕ إلغاء التحديد</button>'; }
 function mkhLogBulkChg(kind,sel){
   if(sel.value==='__new__'){
     var par=null; if(kind==='sub'){ par=(document.getElementById('mkhBkType')||{}).value; if(!par||par==='__new__'){ alert('اختار نوع الأعمال الأول من القايمة اللي قبلها'); sel.value=''; return; } }
@@ -6358,7 +6366,7 @@ function mkhDownloadRows(rows,name){
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=name+'.csv'; a.click(); } }
 
 /* ---- نافذة إدارة التصنيفات ---- */
-function mkhCfgOpen(){ mkhLinesBuild(); mkhMgrRender(); document.getElementById('mkhCfgModal').classList.add('open'); }
+function mkhCfgOpen(){ if(!MKHL.edit){ mkhEditToggle(mkhCfgOpen); return; } mkhLinesBuild(); mkhMgrRender(); document.getElementById('mkhCfgModal').classList.add('open'); }
 function mkhCfgClose(){ document.getElementById('mkhCfgModal').classList.remove('open'); }
 function mkhMgrRender(){
   var H=mkhHier(), cf=MKHL.cls.cfg, E=mkhEsc, inp='class="filter-select" style="width:100%"', cnt={cc:{},type:{},sub:{}};
@@ -6414,8 +6422,7 @@ function mkhSyncMsg(t){ MKHL.msg=t; mkhLogSyncChip(); }
 function mkhLogSyncChip(){
   var sb0=document.getElementById('grpSettingsBtn'); if(sb0) sb0.classList.toggle('dirty',!!MKHL.dirty);
   var el=document.getElementById('mkhLogSync'); if(!el) return;
-  var t=MKHL.msg||(MKHL.dirty?'✏️ تعديلات لسه متحفظتش على السيرفر':'☁️ التصنيف متزامن');
-  if(MKHL.dirty&&!MKHL.msg) t+=' — دوس «حفظ على السيرفر»';
+  var t=MKHL.msg||(MKHL.dirty?(MKHL.edit?'✏️ جاري الحفظ التلقائي…':'🔒 فيه تعديلات محلية مش محفوظة — دوس «تعديل» وادخل الباسورد'):(MKHL.edit?'☁️ متزامن — وضع التعديل شغال':'☁️ التصنيف متزامن (قراءة فقط)'));
   var sb=document.getElementById('grpSettingsBtn'); if(sb) sb.classList.toggle('dirty',!!MKHL.dirty);
   el.textContent=t; el.style.borderColor=MKHL.dirty?'#f59e0b':'#10b981'; el.style.color=MKHL.dirty?'#f59e0b':'#10b981'; }
 function mkhAfterRemote(){
@@ -6453,16 +6460,37 @@ function mkhLoadFile(manual,warn){
     var remote=mkhClsNorm(d); MKHL.cls=(MKHL.dirty||Object.keys(MKHL.cls.lines).length)?mkhClsMerge(MKHL.cls,remote):remote; MKHL.msg=manual||warn?warn:''; mkhAfterRemote();
   }).catch(function(){ MKHL.msg=manual?warn:''; mkhLogSyncChip(); }); }
 function mkhLogToast(m){ var el=document.getElementById('mkhLogToast'); if(el){ el.textContent='✔ '+m; el.style.opacity=1; clearTimeout(MKHL._tt); MKHL._tt=setTimeout(function(){ el.style.opacity=0; },3500); } }
+function mkhPw(){ try{ return sessionStorage.getItem('mkh_pw')||''; }catch(e){ return ''; } }
+function mkhEditUI(){
+  document.querySelectorAll('.mkh-edit-btn').forEach(function(b){ b.textContent=MKHL.edit?'🔓 إنهاء التعديل':'🔒 تعديل'; b.style.borderColor=MKHL.edit?'#10b981':''; b.style.color=MKHL.edit?'#10b981':''; });
+  var lv=document.getElementById('mkhV_log'); if(lv) lv.classList.toggle('mkh-locked',!MKHL.edit);
+  if(!MKHL.edit){ MKHL.sel={}; MKHL.selN=0; }
+  var tl=document.getElementById('mkhTools'); if(tl) tl.classList.toggle('mkh-locked',!MKHL.edit);
+  if(MKH_INIT&&(mkhCurView==='log'||mkhCurView==='cost')) mkhLogRenderPage();
+  mkhLogSyncChip(); }
+function mkhEditLock(){ MKHL.edit=false; try{ sessionStorage.removeItem('mkh_pw'); }catch(e){} mkhEditUI(); }
+function mkhEditToggle(cb){
+  if(MKHL.edit){ clearTimeout(MKHL._as); if(MKHL.dirty) mkhSyncPush(); mkhEditLock(); return; }
+  var pw=prompt('اكتب باسورد التعديل:'); if(pw==null) return; pw=pw.trim();
+  mkhSb('rpc/check_cls_pw',{method:'POST',body:JSON.stringify({p_pw:pw})}).then(function(r){ return r.json(); }).then(function(ok){
+    if(ok===true){ try{ sessionStorage.setItem('mkh_pw',pw); }catch(e){} MKHL.edit=true; mkhEditUI(); if(typeof cb==='function') cb(); if(MKHL.dirty) mkhAutoSave(); }
+    else alert('الباسورد غلط'); })
+  .catch(function(){ alert('تعذر التحقق من الباسورد — اتأكد من الاتصال وإن ملف supabase_setup.sql اتشغّل على Supabase'); }); }
+function mkhAutoSave(){ if(!MKHL.edit) return; clearTimeout(MKHL._as); MKHL._as=setTimeout(function(){ mkhSyncPush(); },1200); }
+function mkhForceUpload(){
+  if(!MKHL.edit){ mkhEditToggle(mkhForceUpload); return; }
+  if(confirm('هيرفع كل التصنيف الموجود في المتصفح ده على Supabase ويكتب فوق اللي هناك. متأكد؟')) mkhSyncPush(true); }
 function mkhSbWrite(rows,cfg){
-  var chunks=[]; for(var i=0;i<rows.length;i+=500) chunks.push(rows.slice(i,i+500));
-  var h={Prefer:'resolution=merge-duplicates,return=minimal'};
+  var pw=mkhPw(), chunks=[]; for(var i=0;i<rows.length;i+=500) chunks.push(rows.slice(i,i+500)); if(!chunks.length) chunks.push([]);
   var p=Promise.resolve();
-  chunks.forEach(function(c,ix){ p=p.then(function(){ mkhSyncMsg('⏳ جاري الحفظ… '+Math.min(rows.length,(ix+1)*500).toLocaleString('ar-EG')+' / '+rows.length.toLocaleString('ar-EG'));
-    return mkhSb('cls_lines?on_conflict=k',{method:'POST',headers:h,body:JSON.stringify(c)}); }); });
-  return p.then(function(){ return mkhSb('cls_cfg?on_conflict=id',{method:'POST',headers:h,body:JSON.stringify([{id:1,cfg:cfg,updated:Date.now()}])}); }); }
+  chunks.forEach(function(c,ix){ p=p.then(function(){ if(rows.length>500) mkhSyncMsg('⏳ جاري الحفظ… '+Math.min(rows.length,(ix+1)*500).toLocaleString('ar-EG')+' / '+rows.length.toLocaleString('ar-EG'));
+    var b={p_pw:pw,p_lines:c}; if(ix===chunks.length-1) b.p_cfg=cfg;
+    return mkhSb('rpc/save_cls',{method:'POST',body:JSON.stringify(b)}); }); });
+  return p; }
 function mkhSyncPush(all){
-  if(MKHL.busy) return; MKHL.busy=true; mkhSyncMsg('⏳ جاري الحفظ على السيرفر…');
-  var since=all===true?0:mkhSbLast();
+  if(!MKHL.edit||!mkhPw()) return;
+  if(MKHL.busy){ MKHL._again=true; return; } MKHL.busy=true; mkhSyncMsg('⏳ جاري الحفظ…');
+  var snap=MKHL.edits||0, since=all===true?0:mkhSbLast();
   var step=all===true?Promise.resolve():mkhSbRead(since).then(function(r){ mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT); });
   step.then(function(){
     var L=MKHL.cls.lines, base=all===true?0:mkhSbLast(), maxT=0, rows=[];
@@ -6470,10 +6498,13 @@ function mkhSyncPush(all){
       if(all===true||t>base) rows.push({k:k,cc:o.cc||null,type:o.type||null,an:o.an||null,sub:o.sub||null,t:t}); });
     MKHL._pmax=maxT; MKHL.cls.updated=Date.now();
     return mkhSbWrite(rows,MKHL.cls.cfg).then(function(){ return rows.length; }); })
-  .then(function(n){ MKHL.busy=false; mkhSbSetLast(Math.max(mkhSbLast(),MKHL._pmax||0)); MKHL.dirty=false; MKHL.msg=''; mkhAfterRemote();
-    mkhLogToast('اتحفظ التصنيف على السيرفر ('+n.toLocaleString('ar-EG')+' بند)'); if(mkhCurView==='log'||mkhCurView==='cost') mkhLogRenderPage(); })
+  .then(function(n){ MKHL.busy=false; mkhSbSetLast(Math.max(mkhSbLast(),MKHL._pmax||0)); MKHL.dirty=(MKHL.edits||0)!==snap; MKHL.msg=''; mkhClsSaveLocal(); mkhAfterRemote();
+    if(all===true) mkhLogToast('اترفع كل التصنيف ('+n.toLocaleString('ar-EG')+' بند)');
+    if(MKHL.dirty||MKHL._again){ MKHL._again=false; mkhAutoSave(); } })
   .catch(function(e){ MKHL.busy=false; var s=e&&e.st;
-    MKHL.msg=(s===401||s===403)?'⚠️ مفيش صلاحية كتابة على Supabase — راجع سياسات الجداول (ملف supabase_setup.sql)':(s===404)?'⚠️ الجداول مش موجودة على Supabase — شغّل ملف supabase_setup.sql':'⚠️ تعذر الحفظ على السيرفر (محفوظ في المتصفح ده)';
+    if(s===403||s===401){ MKHL.msg='⚠️ الباسورد مش مقبول — دوس «تعديل» وادخله تاني'; mkhEditLock(); }
+    else if(s===404){ MKHL.msg='⚠️ الدوال مش موجودة على Supabase — شغّل ملف supabase_setup.sql'; }
+    else { MKHL.msg='⚠️ تعذر الحفظ على السيرفر (محفوظ في المتصفح ده وهيعيد المحاولة)'; clearTimeout(MKHL._as); MKHL._as=setTimeout(function(){ mkhAutoSave(); },15000); }
     mkhLogSyncChip(); }); }
 window.addEventListener('beforeunload',function(e){ if(MKHL.dirty){ e.preventDefault(); e.returnValue=''; } });
 
