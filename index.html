@@ -5895,6 +5895,16 @@ function mkhNormAr(s){ return String(s==null?'':s).replace(/[\u064B-\u0652\u0640
     var cnt={}; getters.forEach(function(g){ g.items.forEach(function(o){ var v=o[g.k]; if(!v||typeof v!=='string') return; v=v.replace(/\s+/g,' ').trim(); var n=mkhNormAr(v); if(!n) return; var m=cnt[n]||(cnt[n]={}); m[v]=(m[v]||0)+1; }); });
     var best={}; Object.keys(cnt).forEach(function(n){ var f=Object.keys(cnt[n]); f.sort(function(a,b){ return (cnt[n][b]-cnt[n][a])||((/[أإآ]/.test(b)?1:0)-(/[أإآ]/.test(a)?1:0))||a.localeCompare(b,'ar'); }); best[n]=f[0]; });
     getters.forEach(function(g){ g.items.forEach(function(o){ var v=o[g.k]; if(!v||typeof v!=='string') return; var n=mkhNormAr(v); if(best[n]) o[g.k]=best[n]; }); }); }
+  /* دمج وإعادة تسمية يدوية (الاسم القديم ← الاسم الجديد) */
+  var ALIAS={
+    'ابراهيم محمد شعبان':'ابراهيم محمد شعبان اسماعيل','ابراهيم شعبان':'ابراهيم محمد شعبان اسماعيل','ابراهيم شعبان اسماعيل':'ابراهيم محمد شعبان اسماعيل',
+    'احمد علي زيتون - توريد ابواب خشبية':'احمد علي زيتون','احمد علي زيتون - توريد ابواب خشبية-ملحق':'احمد علي زيتون',
+    'احمد مصطفى عبدالجليل':'احمد مصطفى عبد الجليل','اشرف جلال عبدالرازق':'اشرف جلال عبد الرازق',
+    'اليكس بيلدنج حفر وردم':'اليكس بيلدنج',
+    'اليكس لتجارة الحديد و الاسمنت':'اليكس للتجارة وتوزيع الحديد والاسمنت','اليكس لتوزيع الحديد و الاسمنت':'اليكس للتجارة وتوزيع الحديد والاسمنت',
+    'اليكس ويست للتجارة و التوزيع':'اليكس ويست','ايهاب مسعد':'ايهاب احمد عباس','بنجوان انترناشيونال':'بنجوان انترناشونال','توريد معجون سافيتو':'اليكس ويست'};
+  var AL={}; Object.keys(ALIAS).forEach(function(k){ AL[mkhNormAr(k)]=ALIAS[k]; });
+  [MKH.entities,MKH.issues||[]].forEach(function(arr){ arr.forEach(function(o){ if(o.party){ var n=AL[mkhNormAr(o.party)]; if(n) o.party=n; } }); });
   canon([{items:MKH.entities,k:'party'},{items:MKH.issues||[],k:'party'}]);
   canon([{items:MKH.entities,k:'work'}]);
   canon([{items:MKH.entities,k:'cat'},{items:MKH.issues||[],k:'cat'}]);
