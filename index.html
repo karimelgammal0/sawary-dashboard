@@ -1391,6 +1391,19 @@
   .td-empty{padding:22px 0;text-align:center;color:var(--muted);font-size:13px}
   @media(max-width:1000px){.td-kpis{grid-template-columns:repeat(2,1fr)}.td-grid{grid-template-columns:1fr}}
   @media(max-width:560px){.td-kpis{grid-template-columns:1fr}.td-kpi-v{font-size:24px}.td-greet{font-size:21px}}
+
+  /* ═══════════ CASH FLOW ═══════════ */
+  #tabCf .table-wrap{max-height:none !important;overflow-x:auto}
+  .cf-kpis{grid-template-columns:repeat(4,1fr)}
+  .cf-kpis .td-kpi{cursor:default;min-height:104px}
+  .cf-kpis .td-kpi:hover{transform:none;box-shadow:none}
+  #cfTable th,#cfTable td{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #cfTable td.pos{color:#10b981;font-weight:700}
+  #cfTable td.neg{color:#ef4444;font-weight:700}
+  #cfTable tr.tot td{font-weight:900;border-top:2px solid var(--border);background:rgba(91,141,239,.08)}
+  #cfTable tr.late td:first-child{color:#f59e0b;font-weight:800}
+  @media(max-width:1000px){.cf-kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.cf-kpis{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -1436,6 +1449,9 @@
   <button class="main-tab active" id="grpCostBtn" onclick="switchGroup('cost')">
     💸 التكاليف
   </button>
+  <button class="main-tab" id="grpCfBtn" onclick="switchGroup('cf')">
+    💧 التدفق النقدي
+  </button>
   <button class="main-tab" id="grpDataBtn" onclick="switchGroup('data')">
     ✏️ إدارة البيانات
   </button>
@@ -1455,6 +1471,50 @@
   </div>
   <div class="td-kpis" id="tdKpis"></div>
   <div class="td-grid" id="tdLists"></div>
+</div>
+</div>
+
+<!-- TAB: CASH FLOW -->
+<div class="tab-panel" id="tabCf">
+<div class="main" style="padding-top:24px">
+  <div style="font-size:22px;font-weight:900;color:var(--text);margin-bottom:16px">💧 التدفق النقدي المتوقع</div>
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label class="filter-label">الفترة</label>
+      <select class="filter-select" id="cfHorizon" onchange="cfSave()">
+        <option value="6">6 شهور</option><option value="12" selected>12 شهر</option><option value="18">18 شهر</option><option value="24">24 شهر</option><option value="36">36 شهر</option><option value="0">كل الأقساط</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">العرض</label>
+      <select class="filter-select" id="cfGroup" onchange="cfSave()"><option value="m" selected>شهري</option><option value="q">ربع سنوي</option></select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">سداد أرصدة الموردين على (شهر)</label>
+      <input type="number" class="filter-input" id="cfSupM" min="1" max="60" value="6" oninput="cfSave()">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">الإفراج عن التأمين بعد (شهر — 0 بدون)</label>
+      <input type="number" class="filter-input" id="cfRetM" min="0" max="60" value="12" oninput="cfSave()">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">الرصيد الافتتاحي (ج.م)</label>
+      <input type="number" class="filter-input" id="cfOpen" value="" oninput="cfSave()">
+    </div>
+    <div class="filter-group" style="flex:none;min-width:0;justify-content:flex-end">
+      <label class="filter-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px"><input type="checkbox" id="cfMaint" onchange="cfSave()"> شامل الصيانة</label>
+    </div>
+  </div>
+  <div class="td-kpis cf-kpis" id="cfKpis"></div>
+  <div class="chart-card" style="margin-bottom:20px">
+    <div class="chart-title">📊 التحصيلات والمدفوعات والرصيد التراكمي (مليون ج.م)</div>
+    <div style="height:360px"><canvas id="cfChart"></canvas></div>
+  </div>
+  <div class="table-section">
+    <div class="table-wrap">
+      <table id="cfTable"><thead id="cfHead"></thead><tbody id="cfBody"></tbody></table>
+    </div>
+  </div>
 </div>
 </div>
 
@@ -3364,9 +3424,10 @@ var TAB_GROUPS={
   cost:{btn:'grpCostBtn',subs:[['certs','📑 مستخلصات التكاليف'],['cost','💳 مدفوعات']]},
   rev:{btn:'grpRevBtn',subs:[['sales','📈 المبيعات'],['coll','💳 التحصيلات'],['viewComp','🔭 مقارنة المبيعات']]},
   summary:{btn:'grpSummaryBtn',subs:[['summary','']]},
+  cf:{btn:'grpCfBtn',subs:[['cf','']]},
   data:{btn:'grpDataBtn',subs:[['data','']]}
 };
-var TAB_TO_GROUP={today:'today',certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
+var TAB_TO_GROUP={cf:'cf',today:'today',certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
 document.addEventListener('DOMContentLoaded',function(){ switchTab('today'); });
 function switchGroup(g){ switchTab(TAB_GROUPS[g].subs[0][0]); }
 function renderTabNav(tab){
@@ -3379,7 +3440,7 @@ function renderTabNav(tab){
   bar.innerHTML=subs.map(function(s){ return '<button class="sub-tab'+(s[0]===tab?' active':'')+'" onclick="switchTab(\''+s[0]+'\')">'+s[1]+'</button>'; }).join('');
 }
 function switchTab(tab) {
-  ['tabToday','tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
+  ['tabToday','tabCf','tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.classList.remove('active');
   });
   ['tabSummaryBtn','tabCostBtn','tabCertsBtn','tabSalesBtn','tabCollBtn','tabDataBtn','tabViewCompBtn'].forEach(function(id){
@@ -3390,6 +3451,7 @@ function switchTab(tab) {
   if(panel) panel.classList.add('active');
   renderTabNav(tab);
   if(tab==='today') initTodayTab();
+  if(tab==='cf') initCfTab();
   if(tab==='certs') initCertsTab();
   if(tab==='sales') initSalesTab();
   if(tab==='coll')  initCollTab();
@@ -5083,6 +5145,99 @@ function renderTodayTab(){
 }
 setInterval(function(){ var p=document.getElementById('tabToday'); if(!p||!p.classList.contains('active')) return; var s=tdSig(); if(s!==TD_SIG){ TD_SIG=s; try{ renderTodayTab(); }catch(e){} } },1500);
 // ======================== END TODAY MODULE ========================
+
+// ======================== CASH FLOW MODULE ========================
+var cfChart=null, CF_KEY='sawari_cf_cfg', CF_MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function cfVal(id,def){ var el=document.getElementById(id); if(!el) return def; var v=parseFloat(el.value); return isNaN(v)?def:v; }
+function cfLoad(){
+  var c={}; try{ c=JSON.parse(localStorage.getItem(CF_KEY)||'{}'); }catch(e){}
+  function set(id,v){ var el=document.getElementById(id); if(el&&v!==undefined&&v!==null) el.value=v; }
+  set('cfHorizon',c.h); set('cfGroup',c.g); set('cfSupM',c.sm); set('cfRetM',c.rm); set('cfOpen',c.o);
+  var m=document.getElementById('cfMaint'); if(m&&c.mt!==undefined) m.checked=!!c.mt;
+}
+function cfSave(){
+  var c={h:document.getElementById('cfHorizon').value,g:document.getElementById('cfGroup').value,sm:document.getElementById('cfSupM').value,rm:document.getElementById('cfRetM').value,o:document.getElementById('cfOpen').value,mt:document.getElementById('cfMaint').checked};
+  try{ localStorage.setItem(CF_KEY,JSON.stringify(c)); }catch(e){}
+  renderCfTab();
+}
+var CF_LOADED=false;
+function initCfTab(){ if(!CF_LOADED){ cfLoad(); CF_LOADED=true; } CF_SIG=tdSig(); renderCfTab(); }
+function cfMonthIdx(iso,y0,m0){ var p=iso.split('-'); return (+p[0]-y0)*12+(+p[1]-1-m0); }
+function cfCalc(){
+  var now=new Date(), y0=now.getFullYear(), m0=now.getMonth(), today=tdISO(now);
+  var hz=cfVal('cfHorizon',12), supM=Math.max(1,Math.round(cfVal('cfSupM',6))), retM=Math.max(0,Math.round(cfVal('cfRetM',12))), openB=cfVal('cfOpen',0);
+  var incMaint=document.getElementById('cfMaint').checked;
+  var pays=window.PAYMENT_RECORDS||[], recs=(window.EMBEDDED_DATA&&EMBEDDED_DATA.records)||[];
+  var inc={}, out={}, sup={}, ret={}, late=0, lateN=0, maxIdx=0;
+  pays.forEach(function(p){
+    if(p.is_ok||!p.date) return;
+    if(!incMaint && !tdInst(p)) return;
+    var a=p.amount||0;
+    if(p.date<today){ late+=a; lateN++; return; }
+    var i=cfMonthIdx(p.date,y0,m0); inc[i]=(inc[i]||0)+a; if(i>maxIdx) maxIdx=i;
+  });
+  recs.forEach(function(r){ var d=r['\u0627\u0644\u062a\u0627\u0631\u064a\u062e_str']||''; if(!d||d<=today) return; var i=cfMonthIdx(d,y0,m0); out[i]=(out[i]||0)+(r['\u0627\u0644\u0642\u064a\u0645\u0629']||0); if(i>maxIdx) maxIdx=i; });
+  var ents=(window.MKH&&MKH.entities)||[], due=0, rt=0;
+  ents.forEach(function(e){ if((e.due||0)>0) due+=e.due; if((e.retention||0)>0) rt+=e.retention; });
+  var N=hz>0?hz:Math.max(maxIdx+1,1);
+  for(var k=1;k<=supM;k++){ if(k<N) sup[k]=due/supM; }
+  var supClipped=0; for(var k2=1;k2<=supM;k2++){ if(k2>=N) supClipped+=due/supM; }
+  if(retM>0 && retM<N) ret[retM]=rt;
+  var rows=[];
+  if(late>0) rows.push({l:'متأخرات',late:true,i:late,o:0,s:0,r:0,n:lateN});
+  for(var m=0;m<N;m++){
+    var y=y0+Math.floor((m0+m)/12), mo=(m0+m)%12;
+    rows.push({l:CF_MON[mo]+' '+y,q:y+'-'+Math.floor(mo/3),ql:'الربع '+(Math.floor(mo/3)+1)+' '+y,i:inc[m]||0,o:out[m]||0,s:sup[m]||0,r:ret[m]||0});
+  }
+  if(document.getElementById('cfGroup').value==='q'){
+    var g=[], map={};
+    rows.forEach(function(r){ if(r.late){ g.push(r); return; } var k=r.q; if(!map[k]){ map[k]={l:r.ql,i:0,o:0,s:0,r:0}; g.push(map[k]); } map[k].i+=r.i; map[k].o+=r.o; map[k].s+=r.s; map[k].r+=r.r; });
+    rows=g;
+  }
+  var cum=openB, minC=Infinity, minL='';
+  rows.forEach(function(r){ r.net=r.i-r.o-r.s-r.r; cum+=r.net; r.cum=cum; if(cum<minC){ minC=cum; minL=r.l; } });
+  var T={i:0,o:0,s:0,r:0}; rows.forEach(function(r){ T.i+=r.i; T.o+=r.o; T.s+=r.s; T.r+=r.r; });
+  return {rows:rows,T:T,openB:openB,minC:minC,minL:minL,endC:cum,due:due,rt:rt,late:late,lateN:lateN,supClipped:supClipped};
+}
+function cfFmt(n){ if(!n) return '-'; var a=Math.abs(n); return (n<0?'-':'')+Math.round(a).toLocaleString('en-US'); }
+function renderCfTab(){
+  if(!document.getElementById('cfKpis')) return;
+  var D=cfCalc(), R=D.rows, out=D.T.o+D.T.s+D.T.r, net=D.T.i-out;
+  var K=[
+    {c:'#10b981',ic:'📥',lb:'إجمالي التحصيلات المتوقعة',v:tdMoney(D.T.i),s:D.lateN?('منها متأخرات '+tdMoneyTxt(D.late)):' '},
+    {c:'#ef4444',ic:'📤',lb:'إجمالي المدفوعات المتوقعة',v:tdMoney(out),s:'موردين '+tdMoneyTxt(D.T.s)+' · مجدولة '+tdMoneyTxt(D.T.o)+(D.T.r?(' · تأمين '+tdMoneyTxt(D.T.r)):'')},
+    {c:net>=0?'#5b8def':'#ef4444',ic:'⚖️',lb:'صافي التدفق',v:tdMoney(net),s:'الرصيد النهائي '+tdMoneyTxt(D.endC)},
+    {c:D.minC<0?'#ef4444':'#8b5cf6',ic:'📉',lb:'أدنى رصيد تراكمي',v:tdMoney(D.minC===Infinity?0:D.minC),s:D.minL}
+  ];
+  document.getElementById('cfKpis').innerHTML=K.map(function(k){ return '<div class="td-kpi" style="--c:'+k.c+'"><div class="td-kpi-top"><div class="td-kpi-ic">'+k.ic+'</div><div class="td-kpi-lb">'+k.lb+'</div></div><div class="td-kpi-v">'+k.v+'</div><div class="td-kpi-s">'+k.s+'</div></div>'; }).join('');
+  // chart
+  try{ if(cfChart){ cfChart.destroy(); cfChart=null; } }catch(e){}
+  var ctx=document.getElementById('cfChart').getContext('2d');
+  cfChart=new Chart(ctx,{
+    data:{labels:R.map(function(r){return r.l;}),datasets:[
+      {type:'bar',label:'التحصيلات',data:R.map(function(r){return r.i/1e6;}),backgroundColor:'#10b981',borderRadius:4,stack:'s',order:2},
+      {type:'bar',label:'المدفوعات',data:R.map(function(r){return -(r.o+r.s+r.r)/1e6;}),backgroundColor:'#ef4444',borderRadius:4,stack:'s',order:2},
+      {type:'line',label:'الرصيد التراكمي',data:R.map(function(r){return r.cum/1e6;}),borderColor:'#5b8def',backgroundColor:'#5b8def',borderWidth:3,pointRadius:3,tension:.25,order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{color:'#f1f5f9',font:{family:'Cairo',size:12},padding:12}},
+        tooltip:{bodyFont:{family:'Cairo'},titleFont:{family:'Cairo'},callbacks:{label:function(c){ return ' '+c.dataset.label+': '+c.parsed.y.toFixed(2)+' مليون'; }}}},
+      scales:{x:{stacked:true,ticks:{color:'#f1f5f9',font:{family:'Cairo',size:11},maxRotation:60},grid:{color:'#1e293b'}},
+              y:{stacked:true,ticks:{color:'#f1f5f9',font:{family:'Cairo',size:11},callback:function(v){return v+' م';}},grid:{color:'#1e293b'}}}}
+  });
+  // table
+  document.getElementById('cfHead').innerHTML='<tr><th>الفترة</th><th>تحصيلات أقساط</th><th>مدفوعات مجدولة</th><th>أرصدة موردين</th><th>تأمين</th><th>الصافي</th><th>الرصيد التراكمي</th></tr>';
+  var body=R.map(function(r){
+    return '<tr class="'+(r.late?'late':'')+'"><td>'+tdEsc(r.l)+(r.late?' ('+r.n+')':'')+'</td><td class="pos">'+cfFmt(r.i)+'</td><td>'+cfFmt(r.o)+'</td><td>'+cfFmt(r.s)+'</td><td>'+cfFmt(r.r)+'</td><td class="'+(r.net<0?'neg':'pos')+'">'+cfFmt(r.net)+'</td><td class="'+(r.cum<0?'neg':'pos')+'">'+cfFmt(r.cum)+'</td></tr>';
+  }).join('');
+  body+='<tr class="tot"><td>الإجمالي</td><td>'+cfFmt(D.T.i)+'</td><td>'+cfFmt(D.T.o)+'</td><td>'+cfFmt(D.T.s)+'</td><td>'+cfFmt(D.T.r)+'</td><td>'+cfFmt(net)+'</td><td>'+cfFmt(D.endC)+'</td></tr>';
+  document.getElementById('cfBody').innerHTML=body;
+}
+setInterval(function(){ var p=document.getElementById('tabCf'); if(!p||!p.classList.contains('active')) return; var s=tdSig(); if(s!==CF_SIG){ CF_SIG=s; try{ renderCfTab(); }catch(e){} } },1500);
+var CF_SIG='';
+// ======================== END CASH FLOW MODULE ========================
+
+
 
 
 
