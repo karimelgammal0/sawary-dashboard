@@ -1300,13 +1300,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
     <div>
       <div style="font-size:22px;font-weight:900;color:var(--text)">📊 ملخص مشروع صواري</div>
-      <div style="font-size:13px;color:var(--muted);margin-top:4px">نسبة الإنجاز المفترضة:
-        <input id="completionInput" type="number" min="1" max="100" value="80"
-          oninput="renderSummaryTab()"
-          style="background:transparent;border:none;border-bottom:1.5px solid var(--accent);color:var(--accent);
-                 font-weight:900;font-size:14px;width:42px;text-align:center;outline:none;margin:0 4px">
-        % — <span id="summaryLastUpdate" style="color:var(--muted)"></span>
-      </div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px"><span id="summaryLastUpdate" style="color:var(--muted)"></span></div>
     </div>
   </div>
 
@@ -1324,18 +1318,21 @@
     </div>
   </div>
 
-  <!-- Row 2: Costs comparison -->
-  <div class="chart-card" style="margin-bottom:20px">
-    <div class="chart-title">💸 مقارنة التكاليف الفعلية بالتكاليف المقدرة لإتمام المشروع</div>
-    <div class="chart-sub">التكاليف الفعلية المحملة حتى الآن مقابل التقدير للإنجاز الكامل (100%)</div>
-    <div style="height:280px"><canvas id="sumCostChart"></canvas></div>
-  </div>
-
-  <!-- Row 3: Waterfall summary -->
-  <div class="chart-card" style="margin-bottom:20px">
-    <div class="chart-title">⚖️ المقارنة الإجمالية — الإيرادات مقابل التكاليف</div>
-    <div class="chart-sub">مقارنة شاملة: إيرادات SOLD + OUTED + EXCHANGE مقابل التكاليف الفعلية والمقدرة</div>
-    <div style="height:300px"><canvas id="sumCompareChart"></canvas></div>
+  <!-- Row 2: Revenue vs costs + Actual vs estimated -->
+  <div class="charts-grid" style="margin-bottom:20px">
+    <div class="chart-card">
+      <div class="chart-title">⚖️ الإيرادات مقابل التكاليف</div>
+      <div class="chart-sub" title="الإيرادات = مبيعات الشقق والجراجات · التكاليف = المستخلصات + المصروفات · التحصيلات = الأقساط المحصّلة حتى اليوم · المدفوعات المستحقة = أرصدة وتأمين الموردين والمقاولين + المدفوعات الآجلة">مبيعات · تكاليف · تحصيلات الأقساط · مدفوعات مستحقة (مليون ج.م)</div>
+      <div style="height:300px"><canvas id="sumCompareChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">💸 التكلفة الفعلية مقارنة بالمقدرة</div>
+      <div class="chart-sub" style="display:flex;align-items:center;gap:8px;white-space:nowrap">التكلفة المقدرة (من الدراسة) مليون ج.م:
+        <input id="sumEstInput" type="number" min="0" step="any" placeholder="أدخل القيمة" oninput="sumEstSave()"
+          style="background:transparent;border:none;border-bottom:1.5px solid var(--accent);color:var(--accent);font-weight:900;font-size:14px;width:110px;text-align:center;outline:none">
+      </div>
+      <div style="height:300px"><canvas id="sumCostChart"></canvas></div>
+    </div>
   </div>
 
 </div>
@@ -4880,6 +4877,7 @@ function settingsClear(which) {
 
 // ======================== SUMMARY MODULE ========================
 function initSummaryTab() { renderSummaryTab(); }
+function sumEstSave(){ try{ localStorage.setItem('sawari_cost_est', document.getElementById('sumEstInput').value||''); }catch(e){} try{ renderSummaryTab(); }catch(e){} }
 
 var sumCharts = {};
 
@@ -4894,7 +4892,6 @@ function renderSummaryTab() {
   var allU  = sd.units   || [];
   var allG  = sd.garages || [];
 
-  var completionPct = Math.max(1, Math.min(100, parseFloat(document.getElementById('completionInput').value)||80)) / 100;
 
   // ── Filter by status ──
   function byStatus(arr, s) { return arr.filter(function(r){return r.status===s;}); }
@@ -4930,16 +4927,32 @@ function renderSummaryTab() {
   var areaBlanc = sumF(blancU,'area');
   var areaTotal = areaSold + areaOuted + areaExc + areaBlanc;
 
-  // ── Costs ──
-  var costActual    = emb.total || 0;
-  var costEstTotal  = completionPct > 0 ? costActual / completionPct : costActual;
-  var costRemaining = costEstTotal - costActual;
-  var by_c1         = emb.by_c1 || {};
-  var c1Labels      = Object.keys(by_c1);
-  var c1Values      = c1Labels.map(function(k){return by_c1[k]/1e6;});
-
-  // ── Collections ──
-  var collOk = pays.filter(function(p){return p.is_ok;}).reduce(function(s,p){return s+p.amount;},0);
+  // ── Revenue / costs / collections / dues (للكارتين الأخيرين) ──
+  var todayISO = new Date().toISOString().slice(0,10);
+  var salesRev = sumF(soldU,'unit_price') + sumF(soldG,'total_price') + sumF(outedU,'unit_price') + sumF(excU,'unit_price');
+  var recs = emb.records || [];
+  var expOnly = 0, deferred = 0;
+  if (recs.length) {
+    recs.forEach(function(r){
+      var v = r['\u0627\u0644\u0642\u064a\u0645\u0629'] || 0, d = r['\u0627\u0644\u062a\u0627\u0631\u064a\u062e_str'] || '';
+      if (d && d > todayISO) { deferred += v; return; }
+      if (r['\u0646\u0648\u0639 \u0627\u0644\u0645\u0635\u0631\u0648\u0641'] === '\u0645\u0635\u0631\u0648\u0641') expOnly += v;
+    });
+  } else {
+    expOnly = (emb.by_type && emb.by_type['\u0645\u0635\u0631\u0648\u0641']) || 0;
+  }
+  var ct = (window.MKH && MKH.meta && MKH.meta.totals) || {};
+  var certCost  = ct.works || 0;
+  var costActual = certCost + expOnly;
+  var duePay = (ct.due || 0) + (ct.retention || 0) + deferred;
+  var collOk = pays.filter(function(p){
+    var d = p.collect_date || p.date || '';
+    return p.is_ok && String(p.type||'').indexOf('\u0642\u0633\u0637') >= 0 && (!d || d <= todayISO);
+  }).reduce(function(s,p){return s+(p.amount||0);},0);
+  var estIn = document.getElementById('sumEstInput');
+  var costEst = 0;
+  try { costEst = parseFloat(localStorage.getItem('sawari_cost_est')) || 0; } catch(e){}
+  if (estIn && document.activeElement !== estIn) estIn.value = costEst ? costEst : '';
 
   // ── Chart 1: Revenue stacked horizontal bar ──
   var ctx1 = document.getElementById('sumRevenueChart').getContext('2d');
@@ -5015,48 +5028,37 @@ function renderSummaryTab() {
     }
   });
 
-  // ── Chart 3: Costs actual vs estimated - grouped bar by C1 + total ──
-  var allC1Labels = c1Labels.concat(['\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062a\u0643\u0627\u0644\u064a\u0641']);
-  var actualBars  = c1Values.concat([costActual/1e6]);
-  var estimBars   = c1Labels.map(function(k){ return (by_c1[k]/completionPct)/1e6; }).concat([costEstTotal/1e6]);
+  // ── Chart 3: التكلفة المقدرة مقابل الفعلية (عمودين) ──
   var ctx4 = document.getElementById('sumCostChart').getContext('2d');
   sumCharts.cost = new Chart(ctx4, {
     type:'bar',
     data:{
-      labels:allC1Labels,
-      datasets:[
-        {label:'\u062a\u0643\u0627\u0644\u064a\u0641 \u0641\u0639\u0644\u064a\u0629 ('+Math.round(completionPct*100)+'%)', data:actualBars, backgroundColor:'rgba(239,68,68,0.7)', borderColor:'#ef4444', borderWidth:1.5, borderRadius:6, borderSkipped:false},
-        {label:'\u062a\u0643\u0627\u0644\u064a\u0641 \u0645\u0642\u062f\u0631\u0629 (100%)', data:estimBars, backgroundColor:'rgba(245,158,11,0.4)', borderColor:'#f59e0b', borderWidth:1.5, borderRadius:6, borderSkipped:false, borderDash:[4,4]},
-      ]
+      labels:['\u0627\u0644\u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0645\u0642\u062f\u0631\u0629 (\u0645\u0646 \u0627\u0644\u062f\u0631\u0627\u0633\u0629)','\u0627\u0644\u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0641\u0639\u0644\u064a\u0629 (\u0645\u0633\u062a\u062e\u0644\u0635\u0627\u062a + \u0645\u0635\u0631\u0648\u0641\u0627\u062a)'],
+      datasets:[{data:[costEst, costActual/1e6],
+        backgroundColor:['rgba(245,158,11,0.6)','rgba(239,68,68,0.7)'],
+        borderColor:['#f59e0b','#ef4444'], borderWidth:1.5, borderRadius:8, borderSkipped:false}]
     },
     options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{position:'top',labels:{color:'#f1f5f9',font:{family:'Cairo',size:12},padding:12}},
-        tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+c.parsed.y.toFixed(2)+' \u0645\u0644\u064a\u0648\u0646';}},bodyFont:{family:'Cairo'},titleFont:{family:'Cairo'}}},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:function(c){return ' '+c.parsed.y.toFixed(2)+' \u0645\u0644\u064a\u0648\u0646 \u062c.\u0645';}},bodyFont:{family:'Cairo'},titleFont:{family:'Cairo'}}},
       scales:{
         x:{ticks:{color:'#94a3b8',font:{family:'Cairo',size:11}},grid:{color:'#1e293b'}},
-        y:{ticks:{color:'#64748b',font:{family:'Cairo',size:11},callback:function(v){return v+' م';}},grid:{color:'#1e293b'}}
+        y:{beginAtZero:true,ticks:{color:'#64748b',font:{family:'Cairo',size:11},callback:function(v){return v+' \u0645';}},grid:{color:'#1e293b'}}
       }
     }
   });
 
-  // ── Chart 4: Overall comparison bar ──
+  // ── Chart 4: الإيرادات مقابل التكاليف (4 أعمدة) ──
   var ctx5 = document.getElementById('sumCompareChart').getContext('2d');
   sumCharts.compare = new Chart(ctx5, {
     type:'bar',
     data:{
-      labels:[
-        'SOLD \u0627\u0644\u0634\u0642\u0642',
-        'SOLD \u0627\u0644\u062c\u0631\u0627\u062c',
-        'OUTED+EXCHANGE',
-        '\u062a\u062d\u0635\u064a\u0644 OK',
-        '\u062a\u0643\u0627\u0644\u064a\u0641 \u0641\u0639\u0644\u064a\u0629',
-        '\u062a\u0643\u0627\u0644\u064a\u0641 \u0645\u0642\u062f\u0631\u0629 100%',
-      ],
+      labels:['\u0627\u0644\u0625\u064a\u0631\u0627\u062f\u0627\u062a','\u0627\u0644\u062a\u0643\u0627\u0644\u064a\u0641','\u0627\u0644\u062a\u062d\u0635\u064a\u0644\u0627\u062a','\u0627\u0644\u0645\u062f\u0641\u0648\u0639\u0627\u062a \u0627\u0644\u0645\u0633\u062a\u062d\u0642\u0629'],
       datasets:[{
         label:'\u0645\u0644\u064a\u0648\u0646 \u062c.\u0645',
-        data:[(revSoldU)/1e6, revSoldG/1e6, (revOuted+revExc)/1e6, collOk/1e6, costActual/1e6, costEstTotal/1e6],
-        backgroundColor:['#10b981','#06b6d4','#8b5cf6','#3b82f6','#ef4444','rgba(245,158,11,0.6)'],
-        borderColor:['#10b981','#06b6d4','#8b5cf6','#3b82f6','#ef4444','#f59e0b'],
+        data:[salesRev/1e6, costActual/1e6, collOk/1e6, duePay/1e6],
+        backgroundColor:['#10b981','#ef4444','#3b82f6','#f59e0b'],
+        borderColor:['#10b981','#ef4444','#3b82f6','#f59e0b'],
         borderWidth:1.5, borderRadius:8, borderSkipped:false
       }]
     },
@@ -5065,7 +5067,7 @@ function renderSummaryTab() {
         tooltip:{callbacks:{label:function(c){return ' '+c.parsed.y.toFixed(2)+' \u0645\u0644\u064a\u0648\u0646 \u062c.\u0645';}},bodyFont:{family:'Cairo'},titleFont:{family:'Cairo'}}},
       scales:{
         x:{ticks:{color:'#94a3b8',font:{family:'Cairo',size:11}},grid:{color:'#1e293b'}},
-        y:{ticks:{color:'#64748b',font:{family:'Cairo',size:11},callback:function(v){return v+' م';}},grid:{color:'#1e293b'}}
+        y:{beginAtZero:true,ticks:{color:'#64748b',font:{family:'Cairo',size:11},callback:function(v){return v+' \u0645';}},grid:{color:'#1e293b'}}
       }
     }
   });
