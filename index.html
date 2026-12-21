@@ -1450,7 +1450,7 @@
     <div class="drilldown-header">
       <div>
         <div class="drilldown-title">🔍 تفصيل مراكز التكلفة</div>
-        <div class="drilldown-sub">اختر مركز تكلفة 1 لعرض تفاصيل مركز تكلفة 2</div>
+        <div class="drilldown-sub"></div>
       </div>
       <div id="c1TotalBadge" style="font-size:18px;font-weight:900;color:var(--accent)"></div>
     </div>
@@ -1513,8 +1513,8 @@
       <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
       <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
-      <button class="mkh-btn mkh-editonly" onclick="mkhCertSeedBtn()" title="بيرفع كل المستخلصات (كل الجهات وبنودها) من cert_data.json على Supabase ويكتب فوق اللي هناك">⬆️ رفع كل المستخلصات للسيرفر</button>
-      <span id="mkhUpStatus" data-plain="1" class="mkh-editonly" style="font-size:12px;color:var(--muted);align-self:center"></span>
+      <button class="mkh-btn" onclick="mkhCertSeedBtn()" title="بيرفع كل المستخلصات (كل الجهات وبنودها) من cert_data.json على Supabase ويكتب فوق اللي هناك">⬆️ رفع كل المستخلصات للسيرفر</button>
+      <span id="mkhUpStatus" data-plain="1" style="font-size:12px;color:var(--muted);align-self:center"></span>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
       <button class="mkh-btn" data-v="cost log" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
       <button class="mkh-btn" data-v="ent" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
@@ -1630,7 +1630,7 @@
 
   <!-- CATEGORIES -->
   <div class="mkh-view" id="mkhV_cat" style="display:none">
-    <div style="font-size:13px;color:var(--dim);margin:0 0 8px;font-weight:700">🏢 تحليل التكاليف لكل مركز تكلفة — اضغط على أي صف فيه ◂ عشان يفتح مستوياته (نوع الأعمال ‹ تحليل الأعمال ‹ البند الفرعي)</div>
+    <div style="font-size:13px;color:var(--dim);margin:0 0 8px;font-weight:700">🏢 تحليل التكاليف لكل مركز تكلفة</div>
     <div id="mkhCostCharts" class="mkh-ccharts"></div>
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-title">حجم الأعمال حسب نوع الأعمال</div>
@@ -1648,7 +1648,7 @@
 
   <!-- SUMMARY -->
   <div class="mkh-view" id="mkhV_sum" style="display:none">
-    <div style="font-size:13px;color:var(--dim);margin:0 0 10px;font-weight:700">📋 تكلفة وكميات كل نوع أعمال ومتوسط سعر الوحدة (مجمّعة من كل الموردين والمقاولين) — اضغط على أي صف ◂ عشان يفتح مستوياته</div>
+    <div style="font-size:13px;color:var(--dim);margin:0 0 10px;font-weight:700">📋 تكلفة وكميات كل نوع أعمال ومتوسط سعر الوحدة</div>
     <div class="filters-bar" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
       <div class="filter-group" style="flex:1 1 240px"><label class="filter-label">بحث (نوع أعمال، بند فرعي، بند)</label>
         <input class="filter-select" id="mkhSumQ" placeholder="اكتب للبحث..." oninput="mkhRenderSum()" style="cursor:text"></div>
@@ -1666,7 +1666,6 @@
         </table>
       </div>
     </div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:8px">الكميات بتتجمّع للبنود اللي ليها نفس الاسم ونفس الوحدة بس. متوسط السعر = تكلفة البنود اللي ليها كمية ÷ إجمالي كميتها. بنود الفروق غير المفصّلة وبنود بدون اسم بتتحسب في تكلفة النوع من غير كميات.</div>
   </div>
 
   <!-- LOG -->
@@ -1716,7 +1715,6 @@
     <div class="mkh-modal-head">
       <div>
         <div style="font-size:18px;font-weight:900">⚙️ إدارة التصنيفات</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:3px">أضف أو غيّر اسم أو احذف (لو مش مستخدم) أي مركز تكلفة أو نوع أعمال أو بند فرعي — التغييرات بتتطبق فورًا وبتتحفظ مع «حفظ على السيرفر» في اللوج</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="mkh-btn" onclick="mkhCfgExport()">⬇️ تصدير نسخة</button>
@@ -3090,7 +3088,6 @@ function renderC2Grid() {
     window._c2ClickMap[key] = { c1: activeC1, c2: c2 };
     return `
     <div class="c2-card" onclick="openDetailByKey('${key}')">
-      <span class="drill-hint">🔍 انقر للتفاصيل</span>
       <div class="c2-name">${c2}</div>
       <div class="c2-amount">${fmtFull(val)} <span style="font-size:11px;color:var(--muted)">ج.م</span></div>
       <div class="c2-pct">${((val/total)*100).toFixed(1)}% من الإجمالي</div>
@@ -6646,8 +6643,8 @@ function mkhRenderKpis(vs){
     else if(f.loc||part) el.textContent='—'; else el.textContent=mkhFmtS(mkhSumK(vs.map(function(v){return {o:v.e.other_ded};}),'o')); }
 }
 function mkhRenderNote(vs){
-  var f=mkhGetF(), el=document.getElementById('mkhFltNote'); if(!el) return;
-  var parts=[];
+  var el=document.getElementById('mkhFltNote'); if(el) el.textContent=''; return;
+  var f=mkhGetF(); var parts=[];
   if(!mkhFltActive()){ el.textContent=''; return; }
   parts.push('المعروض: '+vs.length.toLocaleString('ar-EG')+' جهة');
   if(f.from||f.to) parts.push('فلتر التاريخ: الأرقام = حركة المستخلصات خلال الفترة (الفرق بين التراكمي في آخر الفترة وقبل بدايتها)، والرصيد المستحق في نهاية الفترة');
