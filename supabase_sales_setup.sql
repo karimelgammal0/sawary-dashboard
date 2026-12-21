@@ -23,6 +23,9 @@ create table if not exists public.pay_records (
 );
 create table if not exists public.rev_meta (kind text primary key, updated bigint not null default 0);
 
+-- عمود تاريخ آخر قسط (لحساب سنوات التقسيط)
+alter table public.sales_units add column if not exists last_inst_date date;
+
 alter table public.sales_units   enable row level security;
 alter table public.sales_garages enable row level security;
 alter table public.pay_records   enable row level security;

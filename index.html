@@ -2019,7 +2019,8 @@
         <option value="">كل الحالات</option>
         <option>SOLD</option><option>OUTED</option><option>EXCHANGE</option><option>BLANC</option>
       </select>
-      <button class="data-btn primary" onclick="dsAddRow('units')">➕ إضافة صف</button>
+      <button class="data-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
+      <button class="data-btn primary mkh-editonly" onclick="dsAddRow('units')">➕ إضافة صف</button>
       <button class="data-btn success" onclick="dsApplyChanges()" id="dsSaveBtn" style="display:none">
         💾 تطبيق التغييرات على الداشبورد
       </button>
@@ -2042,6 +2043,8 @@
         <option value="">كل الحالات</option>
         <option>SOLD</option><option>OUTED</option><option>EXCHANGE</option><option>BLANC</option>
       </select>
+      <button class="data-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
+      <button class="data-btn primary mkh-editonly" onclick="dsAddRow('garages')">➕ إضافة صف</button>
       <span class="data-count" id="dsGaragesCount"></span>
     </div>
     <div style="overflow-x:auto;max-height:520px;overflow-y:auto;border:1px solid var(--border);border-radius:12px">
@@ -2501,6 +2504,14 @@ async function readExcelSheet(file, sheetName, headerRow) {
   return XLSX.utils.sheet_to_json(ws, {header:1, raw:true});
 }
 
+// سنوات التقسيط = (تاريخ آخر قسط − تاريخ التعاقد) ÷ 365 مقربة لرقمين عشريين
+function calcInstYears(contract, last) {
+  if (!contract || !last) return 0;
+  var a = Date.parse(contract+'T00:00:00Z'), b = Date.parse(last+'T00:00:00Z');
+  if (isNaN(a) || isNaN(b) || b < a) return 0;
+  return Math.round(((b-a)/86400000/365)*100)/100;
+}
+
 function parseDate(v) {
   if (!v) return '';
   if (v instanceof Date) return v.toISOString().split('T')[0];
@@ -2655,11 +2666,13 @@ async function handleSalesUpload(event) {
 
       var instRaw = rec['\u0639\u062f\u062f \u0633\u0646\u064a\u0646 \u0627\u0644\u062a\u0642\u0633\u064a\u0637'];
       var isCash  = String(instRaw||'').toLowerCase().trim() === 'cash';
-      var instY   = isCash ? 0 : (xlNum(instRaw) || 0);
+      var instY   = 0;
 
       var up = xlNum(rec['\u0633\u0639\u0631 \u0627\u0644\u0648\u062d\u062f\u0629']);
       var mt = xlNum(rec['\u0635\u064a\u0627\u0646\u0629']);
       var d  = xlDate(rec['\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u062a\u0639\u0627\u0642\u062f']);
+      var lastInst = xlDate(rec['\u062a\u0627\u0631\u064a\u062e \u0627\u062e\u0631 \u0642\u0633\u0637']);
+      instY = calcInstYears(d, lastInst);
 
       units.push({
         unit_code:  uc,
@@ -2671,7 +2684,7 @@ async function handleSalesUpload(event) {
         price_per_m:xlNum(rec['\u0633\u0639\u0631 \u0627\u0644\u0645\u062a\u0631']),
         unit_price: up,  maintenance: mt,  total_due: up + mt,
         booking_val:xlNum(rec['\u0642\u064a\u0645\u0629 \u0646\u0645\u0648\u0630\u062c \u062d\u062c\u0632']),
-        installment_years: instY,  is_cash: isCash,
+        installment_years: instY,  is_cash: isCash,  last_inst_date: lastInst,
         contract_date: d,
         year:  d ? parseInt(d.substring(0,4)) : 0,
         month: d ? parseInt(d.substring(5,7)) : 0,
@@ -3867,7 +3880,7 @@ function initCollTab() {
   var instSet = new Set();
   data.forEach(function(r) {
     if (r.is_cash || r.installment_years === 0) { instSet.add('cash'); return; }
-    var y = parseFloat(r.installment_years);
+    var y = Math.round(parseFloat(r.installment_years));
     if (!isNaN(y) && y > 0) instSet.add(String(y));
   });
   var instVals = [...instSet].sort(function(a,b){
@@ -3906,7 +3919,7 @@ function collInstTypeMatch(r, instType) {
   if (!instType) return true;
   if (instType === 'cash') return r.is_cash === true || r.installment_years === 0;
   var yrs = parseFloat(r.installment_years);
-  return !r.is_cash && !isNaN(yrs) && String(yrs) === instType;
+  return !r.is_cash && !isNaN(yrs) && String(Math.round(yrs)) === instType;
 }
 
 function collApplyFilters() {
@@ -4372,8 +4385,9 @@ var DS_UNITS_COLS = [
   {key:'price_per_m', label:'\u0633\u0639\u0631 \u0627\u0644\u0645\u062a\u0631', type:'number', width:'90px'},
   {key:'unit_price',  label:'\u0633\u0639\u0631 \u0627\u0644\u0648\u062d\u062f\u0629', type:'number', width:'110px'},
   {key:'maintenance', label:'\u0635\u064a\u0627\u0646\u0629', type:'number', width:'90px'},
-  {key:'installment_years', label:'\u0633\u0646\u0648\u0627\u062a \u062a\u0642\u0633\u064a\u0637', type:'number', width:'90px'},
-  {key:'contract_date', label:'\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0639\u0642\u062f', type:'date', width:'110px'},
+  {key:'installment_years', label:'\u0633\u0646\u0648\u0627\u062a \u062a\u0642\u0633\u064a\u0637', type:'number', width:'90px', dec:2, calc:true},
+  {key:'contract_date', label:'\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0639\u0642\u062f', type:'date', width:'120px'},
+  {key:'last_inst_date', label:'\u062a\u0627\u0631\u064a\u062e \u0622\u062e\u0631 \u0642\u0633\u0637', type:'date', width:'120px'},
   {key:'status',      label:'\u0627\u0644\u062d\u0627\u0644\u0629', type:'status', width:'90px'},
 ];
 
@@ -4465,9 +4479,23 @@ function dsRender(sub) {
 
   countEl.textContent = filtered.length + ' \u0635\u0641 \u0645\u0646 ' + data.length;
 
-  // Header
+  // Sort
+  var ST = DS_SORT[sub];
+  if (ST) {
+    filtered.sort(function(a,b){
+      var va=a[ST.key], vb=b[ST.key], isn=(typeof va==='number'||typeof vb==='number');
+      if (isn) return ST.dir*((Number(va)||0)-(Number(vb)||0));
+      va=String(va==null?'':va); vb=String(vb==null?'':vb);
+      if (va===''&&vb!=='') return 1; if (vb===''&&va!=='') return -1;
+      return ST.dir*va.localeCompare(vb,'ar',{numeric:true});
+    });
+  }
+  var locked = (sub!=='costs') && !(window.MKHL && MKHL.edit);
+
+  // Header (click to sort)
   headEl.innerHTML = cols.map(function(c){
-    return '<th style="min-width:'+c.width+'">'+c.label+'</th>';
+    var arrow = (ST&&ST.key===c.key) ? (ST.dir===1?' \u25B2':' \u25BC') : ' \u2195';
+    return '<th style="min-width:'+c.width+';cursor:pointer;user-select:none" onclick="dsSortBy(\''+sub+'\',\''+c.key+'\')">'+c.label+arrow+'</th>';
   }).join('') + (sub!=='costs'?'<th style="width:60px">\u062d\u0630\u0641</th>':'');
 
   // Body
@@ -4479,16 +4507,38 @@ function dsRender(sub) {
         var opts = STATUS_OPTIONS.map(function(s){
           return '<option value="'+s+'"'+(val===s?' selected':'')+'>'+s+'</option>';
         }).join('');
-        return '<td><select class="cell-select" onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value)">'+opts+'</select></td>';
+        return '<td><select class="cell-select"'+(locked?' disabled':'')+' onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value)">'+opts+'</select></td>';
       }
-      return '<td><input class="cell-input" type="'+(col.type==='number'?'number':'text')+'" '+
+      if (col.type==='number') {
+        var dec = col.dec!=null ? col.dec : 1, num = Number(val)||0;
+        return '<td><input class="cell-input" type="text" inputmode="decimal" '+(locked||col.calc?'readonly ':'')+
+          'data-raw="'+num+'" data-dec="'+dec+'" value="'+dsFmtNum(num,dec)+'" style="min-width:'+col.width+';text-align:left;direction:ltr'+(col.calc?';opacity:.85':'')+'" '+
+          'onfocus="dsNumFocus(this)" onblur="dsNumBlur(this)" '+
+          'onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value.replace(/,/g,\'\'))"></td>';
+      }
+      return '<td><input class="cell-input" type="'+(col.type==='date'?'date':'text')+'" '+(locked?'readonly ':'')+
         'value="'+String(val).replace(/"/g,'&quot;')+'" '+
         'style="min-width:'+col.width+'" '+
         'onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value)"></td>';
     }).join('') +
-    (sub!=='costs'?'<td class="row-actions"><button class="data-btn danger" style="padding:3px 10px;font-size:11px" onclick="dsDeleteRow(\''+sub+'\','+idx+')">✕</button></td>':'') +
+    (sub!=='costs'?'<td class="row-actions"><button class="data-btn danger" style="padding:3px 10px;font-size:11px"'+(locked?' disabled':'')+' onclick="dsDeleteRow(\''+sub+'\','+idx+')">\u2715</button></td>':'') +
     '</tr>';
   }).join('');
+}
+
+var DS_SORT = {units:null, garages:null, costs:null};
+function dsSortBy(sub, key) {
+  var st = DS_SORT[sub];
+  DS_SORT[sub] = (st && st.key===key) ? {key:key, dir:-st.dir} : {key:key, dir:1};
+  dsRender(sub);
+}
+function dsFmtNum(n, dec) {
+  return Number(n||0).toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function dsNumFocus(el) { el.value = el.dataset.raw; el.select(); }
+function dsNumBlur(el) {
+  var n = parseFloat(String(el.value).replace(/,/g,'')); if (isNaN(n)) n = 0;
+  el.dataset.raw = n; el.value = dsFmtNum(n, parseInt(el.dataset.dec,10));
 }
 
 function dsEdit(sub, idx, key, val) {
@@ -4506,16 +4556,45 @@ function dsEdit(sub, idx, key, val) {
       data[idx].year  = d.getFullYear()||0;
       data[idx].month = d.getMonth()+1||0;
     }
+    if (key==='contract_date'||key==='last_inst_date') {
+      data[idx].installment_years = calcInstYears(data[idx].contract_date, data[idx].last_inst_date);
+      var rerender = true;
+    }
   }
-  dsMarkDirty();
+  if (sub==='garages' && key==='date') {
+    var dg = new Date(val); data[idx].year = dg.getFullYear()||0; data[idx].month = dg.getMonth()+1||0;
+  }
+  if (sub==='garages' && (key==='unit_code'||key==='type')) { data[idx].id = data[idx].unit_code; data[idx].model = data[idx].type; }
+  if (sub==='costs') dsMarkDirty(); else dsPersistRow(sub, data[idx]);
+  if (rerender) dsRender(sub);
+}
+
+// ── حفظ الصف على Supabase (شقق/جراجات) ──
+var DS_TIMERS = {};
+function dsPersistRow(sub, obj) {
+  var kind = sub; if (!obj._seq) { var mx=0; dsGetData(sub).forEach(function(x){ mx=Math.max(mx,x._seq||0); }); obj._seq = mx+1; }
+  clearTimeout(DS_TIMERS[sub+obj._seq]);
+  if (!obj.unit_code) return;  // الصف الجديد يتحفظ أول ما يتكتب له كود
+  DS_TIMERS[sub+obj._seq] = setTimeout(function(){
+    revEditPersist(kind, obj, false).then(function(){
+      obj._saved = true; revAfterEdit(); dsSaveMsg('\u2705 \u0627\u062a\u062d\u0641\u0638 \u0639\u0644\u0649 Supabase');
+    }).catch(function(e){ dsSaveMsg('\u274c '+(mkhCertErr?mkhCertErr(e):'\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638')); });
+  }, 700);
+}
+function dsSaveMsg(t) {
+  var el = document.getElementById('dsToast'); if (!el) return;
+  el.textContent = t; el.classList.add('show'); setTimeout(function(){ el.classList.remove('show'); }, 2200);
 }
 
 function dsDeleteRow(sub, idx) {
   var data = dsGetData(sub);
   if (!confirm('\u062d\u0630\u0641 \u0647\u0630\u0627 \u0627\u0644\u0635\u0641\u061f')) return;
-  data.splice(idx, 1);
-  dsMarkDirty();
-  dsRender(sub);
+  var row = data[idx];
+  if (sub==='costs') { data.splice(idx, 1); dsMarkDirty(); dsRender(sub); return; }
+  var done = function(){ data.splice(data.indexOf(row), 1); revAfterEdit(); dsRender(sub); };
+  if (row && row._seq && (row._saved || row._seq <= 100000) && row.unit_code) {
+    revEditPersist(sub, row, true).then(done).catch(function(e){ dsSaveMsg('\u274c '+mkhCertErr(e)); });
+  } else done();
 }
 
 function dsAddRow(sub) {
@@ -4530,9 +4609,10 @@ function dsAddRow(sub) {
     total_price:0,maintenance:0,date:'',year:0,month:0,
     status:'BLANC',source:'\u062c\u0631\u0627\u062c\u0627\u062a',model:'',area:0,price_per_m:0,id:''
   };
+  if (!(window.MKHL && MKHL.edit)) { alert('\u0641\u0639\u0651\u0644 \u0648\u0636\u0639 \u0627\u0644\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0623\u0648\u0644'); return; }
+  var mx=0; data.forEach(function(x){ mx=Math.max(mx,x._seq||0); }); newRow._seq=mx+1; newRow.last_inst_date='';
   data.push(newRow);
-  dsMarkDirty();
-  dsRender(sub);
+  DS_SORT[sub]=null; dsRender(sub);
 }
 
 function dsMarkDirty() {
@@ -6553,6 +6633,7 @@ function mkhEditUI(){
   document.body.classList.toggle('mkh-is-locked',!MKHL.edit);
   if(MKH_INIT&&(mkhCurView==='log'||mkhCurView==='cost')) mkhLogRenderPage();
   try{ renderSalesTable(); }catch(e){}
+  try{ if(typeof dsRender==='function'&&document.getElementById('dsUnitsBody')&&document.getElementById('dsUnitsBody').children.length) { dsRender('units'); dsRender('garages'); } }catch(e){}
   mkhLogSyncChip(); }
 function mkhEditLock(){ MKHL.edit=false; try{ sessionStorage.removeItem('mkh_pw'); }catch(e){} mkhEditUI(); }
 function mkhEditToggle(cb){
@@ -7509,10 +7590,10 @@ async function mkhUploadZip(ev){
 }
 /* ===== المبيعات والتحصيلات: جداول Supabase (sales_units / sales_garages / pay_records) ===== */
 var REV_SRC='', REV_UPD=null, REV_COLS={
-  units:['unit_code','building','model','client','client_id','area','price_per_m','unit_price','maintenance','total_due','booking_val','installment_years','is_cash','contract_date','year','month','status','source','view','down_payment_pct','delivery_date'],
+  units:['unit_code','building','model','client','client_id','area','price_per_m','unit_price','maintenance','total_due','booking_val','installment_years','is_cash','contract_date','last_inst_date','year','month','status','source','view','down_payment_pct','delivery_date'],
   garages:['building','unit_code','type','client','date','year','month','total_price','maintenance','status','source','model','area','price_per_m'],
   pay:['unit_code','garage_code','year','type','date','amount','client','pay_method','bank','pay_status','collect_date','delay_days','penalty','is_ok'] };
-var REV_DATES={units:['contract_date','delivery_date'],garages:['date'],pay:['date','collect_date']};
+var REV_DATES={units:['contract_date','last_inst_date','delivery_date'],garages:['date'],pay:['date','collect_date']};
 function revLink(units,garages){
   var by={}; garages.forEach(function(g){ (by[g.client]||(by[g.client]=[])).push(g); });
   units.forEach(function(u){ var l=(by[u.client]||[]).filter(function(g){ return g.status===u.status; });
@@ -7573,8 +7654,8 @@ function revSeedBtn(){
 /* ---- تعديل المبيعات (شقق/جراجات) مباشرة من الداشبورد وحفظها صف صف على Supabase ---- */
 var REV_FIELDS={
   units:[['client','اسم العميل','t'],['client_id','رقم العميل','t'],['building','المبنى','t'],['unit_code','كود الوحدة','t'],['model','النموذج','t'],['view','الفيو','t'],['status','الحالة','s'],
-    ['area','المساحة','n'],['price_per_m','سعر المتر','n'],['unit_price','سعر الوحدة','n'],['maintenance','الصيانة','n'],['booking_val','قيمة الحجز','n'],['installment_years','سنوات التقسيط (0 = كاش)','n'],['down_payment_pct','نسبة المقدم','n'],
-    ['contract_date','تاريخ التعاقد','d'],['delivery_date','تاريخ التسليم','d']],
+    ['area','المساحة','n'],['price_per_m','سعر المتر','n'],['unit_price','سعر الوحدة','n'],['maintenance','الصيانة','n'],['booking_val','قيمة الحجز','n'],['down_payment_pct','نسبة المقدم','n'],
+    ['contract_date','تاريخ التعاقد','d'],['last_inst_date','تاريخ آخر قسط','d'],['delivery_date','تاريخ التسليم','d']],
   garages:[['client','اسم العميل','t'],['building','المبنى','t'],['unit_code','كود الجراج','t'],['type','النوع','t'],['status','الحالة','s'],
     ['total_price','سعر الجراج','n'],['maintenance','الصيانة','n'],['date','تاريخ التعاقد','d']] };
 var REV_EDIT={obj:null,kind:'units',isNew:false};
@@ -7602,7 +7683,7 @@ function revEditCollect(){
   var kind=REV_EDIT.kind, o=Object.assign({},REV_EDIT.obj||{}); delete o.linked_garages; delete o.garage_price; delete o.garage_maint; delete o.has_garage;
   REV_FIELDS[kind].forEach(function(f){ var v=document.getElementById('revF_'+f[0]).value; o[f[0]]=f[2]==='n'?(parseFloat(v)||0):(f[2]==='d'?v:String(v).trim()); });
   var dk=kind==='garages'?'date':'contract_date', d=o[dk]; o.year=d?parseInt(d.slice(0,4),10):0; o.month=d?parseInt(d.slice(5,7),10):0;
-  if(kind==='units'){ o.total_due=(o.unit_price||0)+(o.maintenance||0); o.is_cash=(o.installment_years===0)&&!!o.is_cash||(REV_EDIT.isNew&&o.installment_years===0);
+  if(kind==='units'){ o.installment_years=calcInstYears(o.contract_date,o.last_inst_date); o.total_due=(o.unit_price||0)+(o.maintenance||0); o.is_cash=(o.installment_years===0)&&!!o.is_cash||(REV_EDIT.isNew&&o.installment_years===0);
     o.source='شقق'; if(!o.view) o.view=''; } else { o.source='جراجات'; o.model=o.type; o.id=o.unit_code; o.area=o.area||0; o.price_per_m=o.price_per_m||0; }
   return o; }
 async function revEditPersist(kind,obj,del){
