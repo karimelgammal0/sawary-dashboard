@@ -1143,6 +1143,11 @@
   .mkh-subtab.active { background:var(--card); }
   .main-tab.dirty::after { content:'●'; color:#f59e0b; margin-inline-start:6px; font-size:11px; }
   #mkhLogTable thead th { position:sticky; top:0; z-index:2; background:var(--card); }
+  #mkhSumTable { table-layout:fixed; width:100%; font-size:12.5px; }
+  #mkhSumTable thead tr { position:static; }
+  #mkhSumTable th, #mkhSumTable td { padding:8px 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #mkhSumTable td.mkh-sum-n { cursor:default; }
+  @media (max-width:720px){ #mkhSumWrap { overflow-x:auto !important; } #mkhSumTable { min-width:640px; } }
   #mkhLogTable td, #mkhEntTable td, #mkhCatTable td { padding-top:8px; padding-bottom:8px; }
   .mkh-cs { border-radius:7px; padding:5px 8px; font-size:11.5px; }
   .mkh-locked .mkh-editonly { display:none !important; }
@@ -1885,8 +1890,9 @@
     </div>
     <div class="table-section">
       <div class="table-header"><div class="table-title">نوع الأعمال › البند الفرعي › البند</div><div class="table-count" id="mkhSumCount">-</div></div>
-      <div class="table-wrap" style="max-height:680px">
+      <div class="table-wrap" id="mkhSumWrap" style="max-height:none;overflow:hidden">
         <table id="mkhSumTable">
+          <colgroup><col style="width:34%"><col style="width:9%"><col style="width:15%"><col style="width:17%"><col style="width:17%"><col style="width:8%"></colgroup>
           <thead><tr><th>نوع الأعمال / البند الفرعي / البند</th><th>الوحدة</th><th>الكمية المنفذة</th><th>إجمالي التكلفة</th><th>متوسط سعر الوحدة</th><th>%</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -6655,18 +6661,25 @@ function mkhCcDraw(cc){
       var w=Math.max(40,ax-16-4), nm=r.name; x.font=(r.lv===0?'800 ':'600 ')+'11.5px Cairo,sans-serif'; x.fillStyle=r.lv===0?tt:tx;
       if(x.measureText(nm).width>w){ while(nm.length>3&&x.measureText(nm+'…').width>w) nm=nm.slice(0,-1); nm+='…'; }
       x.fillText(nm,ax-16,y); });
+    var mt=ch.getDatasetMeta(0);
+    rows.forEach(function(r,i){ var b=mt.data[i]; if(!b) return; x.textAlign='left'; x.font='700 11px Cairo,sans-serif'; x.fillStyle=r.has?col:tx; x.fillText(mkhS(r.v),Math.max(b.x,ca.left)+6,b.y); });
     x.restore(); }};
   mkhCCharts[cc]=new Chart(box.querySelector('canvas'),{type:'bar',plugins:[plug],
     data:{labels:rows.map(function(r){return r.name;}),datasets:[{data:rows.map(function(r){return r.v;}),
       backgroundColor:rows.map(function(r){return col+alpha[r.lv];}),hoverBackgroundColor:col,borderRadius:4,borderSkipped:false,barThickness:15}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:0},layout:{padding:{left:230}},
-      onClick:function(e,els,ch){ var r=rows[Math.round(ch.scales.y.getValueForPixel(e.y))]; if(r&&r.has){ var pt=r.path; setTimeout(function(){ mkhCcToggle(cc,pt); },0); } },
-      onHover:function(e,els,ch){ var r=rows[Math.round(ch.scales.y.getValueForPixel(e.y))]; e.native.target.style.cursor=(r&&r.has)?'pointer':'default'; },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:0},layout:{padding:{left:230,right:64}},
       plugins:{legend:{display:false},tooltip:{rtl:true,textDirection:'rtl',callbacks:{
         title:function(i){ var r=rows[i[0].dataIndex]; return (r.pname?r.pname+' ‹ ':'')+r.name; },
         label:function(x){ var r=rows[x.dataIndex]; return MKH_LV[r.lv]+': '+mkhN(r.v)+' ج.م'; },
         afterLabel:function(x){ var r=rows[x.dataIndex], a=[]; if(r.lv>0&&r.pv) a.push('النسبة من الأب: '+(r.v/r.pv*100).toFixed(1)+'%'); if(tot) a.push('النسبة من '+cc+': '+(r.v/tot*100).toFixed(1)+'%'); if(r.has) a.push(r.open?'اضغط للطي':'اضغط لفتح التفاصيل'); return a; }}}},
       scales:{x:{position:'top',min:(rows.some(function(r){return r.v<0;})?undefined:0),ticks:{color:tx,maxRotation:0,autoSkip:true,maxTicksLimit:5,callback:function(v){return mkhS(v);}},grid:{color:gr}},y:{ticks:{display:false},grid:{display:false}}}}});
+  (function(ch,cv){
+    function rowAt(ev){ var rc=cv.getBoundingClientRect(), y=ev.clientY-rc.top, ys=ch.scales.y; if(!ys||!rows.length) return null;
+      var i=Math.round(ys.getValueForPixel(y)); if(i<0||i>=rows.length) return null;
+      return Math.abs(y-ys.getPixelForValue(i))<=13?rows[i]:null; }
+    cv.addEventListener('click',function(ev){ var r=rowAt(ev); if(r&&r.has){ var pt=r.path; setTimeout(function(){ mkhCcToggle(cc,pt); },0); } });
+    cv.addEventListener('mousemove',function(ev){ var r=rowAt(ev); cv.style.cursor=(r&&r.has)?'pointer':'default'; });
+  })(mkhCCharts[cc],box.querySelector('canvas'));
   sc.scrollTop=top; }
 function mkhCostChartsRender(){
   var box=document.getElementById('mkhCostCharts'); if(!box||mkhCurView!=='cat') return;
@@ -7187,7 +7200,7 @@ function mkhSumRenderRows(){
   var T=mkhSumBuild(), qs=mkhSumNorm(document.getElementById('mkhSumQ').value).toLowerCase(), rows=[], tot=0;
   Object.keys(T).forEach(function(k){ tot+=T[k].a; });
   var TL=Object.keys(T).map(function(k){ return T[k]; }).sort(function(a,b){ return b.a-a.a; }), html=[], nI=0, shown=0;
-  function cells(unit,q,a,qa,share){ return '<td>'+mkhEsc(unit||'')+'</td><td class="mkh-num">'+(q==null?'':(Math.round(q*100)/100).toLocaleString('ar-EG'))+'</td><td class="mkh-num" style="font-weight:800">'+mkhN(a)+'</td><td class="mkh-num">'+(q?mkhN(qa/q):'')+'</td><td class="mkh-num">'+(tot?((a/tot)*100).toFixed(1)+'%':'')+'</td></tr>'; }
+  function cells(unit,q,a,qa,share){ return '<td title="'+mkhEsc(unit||'')+'">'+mkhEsc(unit||'')+'</td><td class="mkh-num">'+(q==null?'':(Math.round(q*100)/100).toLocaleString('ar-EG'))+'</td><td class="mkh-num" style="font-weight:800">'+mkhN(a)+'</td><td class="mkh-num">'+(q?mkhN(qa/q):'')+'</td><td class="mkh-num">'+(tot?((a/tot)*100).toFixed(1)+'%':'')+'</td></tr>'; }
   TL.forEach(function(t){
     var SL=Object.keys(t.subs).map(function(k){ return t.subs[k]; }).sort(function(a,b){ return b.a-a.a; });
     var tmatch=!qs||t.name.toLowerCase().indexOf(qs)>=0, tOpen=MKH_SUM_ALL||MKH_SUM_OPEN['t|'+t.name]||(qs&&!tmatch);
@@ -7198,14 +7211,14 @@ function mkhSumRenderRows(){
       if(!IL.length&&!smatch) return; nI+=IL.length;
       var sk='s|'+t.name+'|'+S.name, sOpen=MKH_SUM_ALL||MKH_SUM_OPEN[sk]||(qs&&!smatch);
       var sa=S.a; if(qs&&!smatch) sa=IL.reduce(function(x,i){ return x+i.a; },0);
-      out.push('<tr class="mkh-sum-s" style="background:rgba(59,130,246,.09);font-weight:800;cursor:pointer" onclick="mkhSumOpen(\''+encodeURIComponent(sk)+'\')"><td style="padding-right:22px">'+(sOpen?'▾ ':'◂ ')+mkhEsc(S.name)+' <span style="color:var(--muted);font-weight:400">('+IL.length+' بند)</span></td>'+cells('',null,sa,0,0));
-      if(sOpen) IL.forEach(function(i){ out.push('<tr><td style="padding-right:44px;color:var(--dim)">'+mkhEsc(i.d)+'</td>'+cells(i.u,i.u&&i.q?i.q:null,i.a,i.qa,0)); });
+      out.push('<tr class="mkh-sum-s" style="background:rgba(59,130,246,.09);font-weight:800;cursor:pointer" onclick="mkhSumOpen(\''+encodeURIComponent(sk)+'\')"><td class="mkh-sum-n" title="'+mkhEsc(S.name+' ('+IL.length+' بند)')+'" style="padding-right:18px">'+(sOpen?'▾ ':'◂ ')+mkhEsc(S.name)+' <span style="color:var(--muted);font-weight:400">('+IL.length+' بند)</span></td>'+cells('',null,sa,0,0));
+      if(sOpen) IL.forEach(function(i){ out.push('<tr><td class="mkh-sum-n" title="'+mkhEsc(i.d)+'" style="padding-right:34px;color:var(--dim)">'+mkhEsc(i.d)+'</td>'+cells(i.u,i.u&&i.q?i.q:null,i.a,i.qa,0)); });
     });
     if(!out.length&&qs&&!tmatch) return; shown++;
     var tk='t|'+t.name;
-    html.push('<tr style="background:rgba(139,92,246,.16);font-weight:900;cursor:pointer" onclick="mkhSumOpen(\''+encodeURIComponent(tk)+'\')"><td>'+(tOpen?'▾ ':'◂ ')+'🏷️ '+mkhEsc(t.name)+' <span style="color:var(--muted);font-weight:400">('+SL.length+' بند فرعي)</span></td>'+cells('',null,t.a,0,0));
+    html.push('<tr style="background:rgba(139,92,246,.16);font-weight:900;cursor:pointer" onclick="mkhSumOpen(\''+encodeURIComponent(tk)+'\')"><td class="mkh-sum-n" title="'+mkhEsc(t.name+' ('+SL.length+' بند فرعي)')+'">'+(tOpen?'▾ ':'◂ ')+'🏷️ '+mkhEsc(t.name)+' <span style="color:var(--muted);font-weight:400">('+SL.length+' بند فرعي)</span></td>'+cells('',null,t.a,0,0));
     if(tOpen){ html=html.concat(out);
-      if(t.diff&&!qs) html.push('<tr><td style="padding-right:22px;color:var(--muted)">فروق غير مفصّلة بين إجمالي الأعمال ومجموع البنود</td>'+cells('',null,t.diff,0,0)); } });
+      if(t.diff&&!qs) html.push('<tr><td class="mkh-sum-n" title="فروق غير مفصّلة بين إجمالي الأعمال ومجموع البنود" style="padding-right:18px;color:var(--muted)">فروق غير مفصّلة بين إجمالي الأعمال ومجموع البنود</td>'+cells('',null,t.diff,0,0)); } });
   document.querySelector('#mkhSumTable tbody').innerHTML=html.join('');
   document.getElementById('mkhSumCount').textContent=shown+' نوع أعمال • '+mkhN(tot)+' ج.م';
   MKH_SUM_ROWS=TL;
