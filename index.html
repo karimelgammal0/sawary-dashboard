@@ -1447,7 +1447,6 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="mkhTools">
       <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
-      <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
       <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
       <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
@@ -7280,7 +7279,7 @@ function mkhBuild(files, todayISO){
 }
 
 /* ===== بيانات المستخلصات: جداول Supabase (cert_entities / cert_rows / cert_meta) ===== */
-var MKH_RULES='2026-12-17-r14'; var MKH_SRC='';
+var MKH_RULES='2026-12-17-r14'; var MKH_SRC='', MKH_REMOTE_UPD=null;
 var MKH_CERT_FIELDS=['ent','party','cat','sub','work','file','ncerts','lastcert','date','contract','works','vat','retention','tax_ded','site_ded','adv_ded','cash_ded','misc_ded','other_ded','prev_paid','due','nrows','rowsum'];
 function mkhApply(data){
   MKH=data; if(!MKH.meta) MKH.meta={}; MKH.issues=MKH.issues||[]; MKH.meta.issues_n=MKH.issues.length; MKH.meta.rules=MKH_RULES; MKH_LOADED=true;
@@ -7306,7 +7305,7 @@ function mkhSbAll(path){
 function mkhRemoteLoad(){
   return Promise.all([ mkhSbAll('cert_entities?select=*&order=ent.asc'), mkhSbAll('cert_rows?select=ent,g,d,q,a,u,p,b&order=ent.asc,seq.asc'),
     mkhSb('cert_meta?select=*&id=eq.1').then(function(r){ return r.json(); }) ]).then(function(x){
-    var E=x[0], R=x[1], Mt=x[2][0]; if(!E.length||!Mt) throw {st:'empty'};
+    var E=x[0], R=x[1], Mt=x[2][0]; if(!E.length||!Mt) throw {st:'empty'}; MKH_REMOTE_UPD=Mt.updated;
     var by={}; R.forEach(function(r){ (by[r.ent]||(by[r.ent]=[])).push({g:r.g,d:r.d,q:r.q,a:r.a,u:r.u,p:r.p,b:r.b}); });
     E.forEach(function(e){ e.rows=by[e.ent]||[]; e.certs=e.certs||[]; delete e.t; if(!e.partial) delete e.partial; });
     E.sort(function(a,b){ return (b.works||0)-(a.works||0); });
@@ -7365,7 +7364,7 @@ async function mkhCertPush(entList,label){
     doneN+=E.length;
   }
   await mkhSb('rpc/save_cert_meta',{method:'POST',body:JSON.stringify({p_pw:pw,p_meta:{cats:MKH.cats,boq:MKH.boq,timeline:MKH.timeline,issues:MKH.issues,meta:MKH.meta}})});
-  MKH_SRC='supabase'; return doneN;
+  MKH_SRC='supabase'; MKH_REMOTE_UPD=null; return doneN;
 }
 function mkhCertPushAsk(entList,label){
   var go=function(){ mkhCertPush(entList,label).then(function(n){ mkhRenderSettingsStatus('☁️ اتحفظ على Supabase: '+n+' جهة'); if(typeof showToast==='function') showToast('✅ اتحفظت '+n+' جهة على Supabase'); })
@@ -7442,6 +7441,23 @@ async function mkhUploadZip(ev){
   }finally{ if(btn) btn.disabled=false; }
 }
 mkhReloadRemote(false);
+/* ---- تحديث تلقائي لأي حد بيتفرج: أي تعديل (تصنيف أو مستخلصات) بيظهر لوحده من غير Refresh ---- */
+var MKH_POLL_MS=30000, MKH_POLL_BUSY=false;
+function mkhAutoPoll(){
+  if(document.hidden||MKH_POLL_BUSY||MKHL.busy||MKHL.edit) return; MKH_POLL_BUSY=true;
+  var since=Object.keys(MKHL.cls.lines).length?mkhSbLast():0;
+  mkhSbRead(since).then(function(r){
+    var chg=r.n>0||(r.updated&&r.updated!==MKHL._cfgUpd);
+    if(r.updated) MKHL._cfgUpd=r.updated;
+    if(chg){ mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT); mkhAfterRemote(); }
+    return mkhSb('cert_meta?select=updated&id=eq.1').then(function(x){ return x.json(); }).then(function(a){
+      var u=a[0]&&a[0].updated; if(u==null) return;
+      if(MKH_REMOTE_UPD==null){ MKH_REMOTE_UPD=u; return; }
+      if(u!==MKH_REMOTE_UPD) return mkhReloadRemote(false); });
+  }).catch(function(){}).then(function(){ MKH_POLL_BUSY=false; });
+}
+setInterval(mkhAutoPoll,MKH_POLL_MS);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) mkhAutoPoll(); });
 
 </script>
 </body>
