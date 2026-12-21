@@ -1447,6 +1447,10 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="mkhTools">
       <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
+      <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
+      <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
+      <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
       <button class="mkh-btn" data-v="cost log" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
       <button class="mkh-btn" data-v="ent" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
       <button class="mkh-btn" data-v="ent cat time" onclick="mkhExport('certs')">⬇️ تصدير المستخلصات</button>
@@ -2232,20 +2236,6 @@
   <div style="max-width:720px;margin:0 auto">
     <div style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:6px">⚙️ إعدادات البيانات</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:28px">ارفع ملفات Excel المحدّثة — البيانات تُحفظ في المتصفح وتظل بعد الـ Refresh</div>
-
-    <!-- Classification sync -->
-    <div class="file-card" style="margin-bottom:16px;display:block">
-      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">📒 حفظ تصنيف البنود</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">الصفحة بتفتح «قراءة فقط». دوس «🔒 تعديل» وادخل الباسورد عشان تغيّر التصنيف، وكل تعديل بيتحفظ تلقائيًا على Supabase ويظهر على أي جهاز. «رفع كل التصنيف» و«إدارة التصنيفات» بيظهروا في وضع التعديل بس.</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:0">
-      <span id="mkhLogSync" style="padding:6px 12px;border:1px solid #10b981;border-radius:8px;font-size:12px;font-weight:700"></span>
-      <button class="mkh-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
-      <button class="mkh-btn" onclick="mkhSyncPull(true)">🔄 تحديث من السيرفر</button>
-      <button class="mkh-btn mkh-editonly" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
-      <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
-      <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
-    </div>
-    </div>
 
     <!-- Issues -->
     <details class="file-card" id="mkhIssBox" style="margin-bottom:16px;display:block" ontoggle="if(this.open) mkhRenderIss()">
