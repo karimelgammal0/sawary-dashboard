@@ -1943,32 +1943,37 @@
   <!-- KPIs -->
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px" id="collKpiGrid"></div>
 
-  <!-- Charts Row -->
-  <div class="charts-grid" style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">💰 توزيع إجمالي المستحق حسب المبنى</div>
-      <div class="chart-sub">سعر الوحدة + الصيانة</div>
-      <div style="height:260px"><canvas id="collBuildingChart"></canvas></div>
+  <!-- Units Table -->
+  <div class="table-section">
+    <div class="table-header">
+      <div>
+        <div class="table-title">📋 قائمة الوحدات</div>
+        <div class="table-count" id="collTableCount">-</div>
+      </div>
     </div>
-    <div class="chart-card">
-      <div class="chart-title">📊 توزيع الحالات (قيمة)</div>
-      <div class="chart-sub">SOLD / OUTED / EXCHANGE / BLANC</div>
-      <div style="height:260px"><canvas id="collStatusChart"></canvas></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="collSort('unit_code')">الكود ↕</th>
+            <th onclick="collSort('building')">المبنى ↕</th>
+            <th onclick="collSort('client')">العميل ↕</th>
+            <th onclick="collSort('area')">المساحة ↕</th>
+            <th onclick="collSort('unit_price')">سعر الوحدة ↕</th>
+            <th onclick="collSort('maintenance')">الصيانة ↕</th>
+            <th onclick="collSort('total_due')">الإجمالي المستحق ↕</th>
+            <th onclick="collSort('installment_years')">التقسيط ↕</th>
+            <th onclick="collSort('contract_date')">تاريخ العقد ↕</th>
+            <th onclick="collSort('status')">الحالة ↕</th>
+            <th>التفاصيل</th>
+          </tr>
+        </thead>
+        <tbody id="collTableBody"></tbody>
+      </table>
     </div>
+    <div class="pagination" id="collPagination"></div>
   </div>
 
-  <div class="charts-grid" style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">📅 التعاقدات السنوية</div>
-      <div class="chart-sub">عدد الوحدات المتعاقد عليها سنوياً</div>
-      <div style="height:240px"><canvas id="collYearChart"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title">⏱️ توزيع سنوات التقسيط</div>
-      <div class="chart-sub">عدد الوحدات لكل فترة تقسيط</div>
-      <div style="height:240px"><canvas id="collInstChart"></canvas></div>
-    </div>
-  </div>
 
   <!-- Unit Detail Card (shown on search/click) -->
   <div id="collUnitDetail" style="display:none;margin-bottom:20px">
@@ -2039,35 +2044,31 @@
     </div>
   </div>
 
-  <!-- Units Table -->
-  <div class="table-section">
-    <div class="table-header">
-      <div>
-        <div class="table-title">📋 قائمة الوحدات</div>
-        <div class="table-count" id="collTableCount">-</div>
-      </div>
+  <!-- Charts Row -->
+  <div class="charts-grid" style="margin-bottom:20px">
+    <div class="chart-card">
+      <div class="chart-title">💰 توزيع إجمالي المستحق حسب المبنى</div>
+      <div class="chart-sub">سعر الوحدة + الصيانة</div>
+      <div style="height:260px"><canvas id="collBuildingChart"></canvas></div>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th onclick="collSort('unit_code')">الكود ↕</th>
-            <th onclick="collSort('building')">المبنى ↕</th>
-            <th onclick="collSort('client')">العميل ↕</th>
-            <th onclick="collSort('area')">المساحة ↕</th>
-            <th onclick="collSort('unit_price')">سعر الوحدة ↕</th>
-            <th onclick="collSort('maintenance')">الصيانة ↕</th>
-            <th onclick="collSort('total_due')">الإجمالي المستحق ↕</th>
-            <th onclick="collSort('installment_years')">التقسيط ↕</th>
-            <th onclick="collSort('contract_date')">تاريخ العقد ↕</th>
-            <th onclick="collSort('status')">الحالة ↕</th>
-            <th>التفاصيل</th>
-          </tr>
-        </thead>
-        <tbody id="collTableBody"></tbody>
-      </table>
+    <div class="chart-card">
+      <div class="chart-title">📊 توزيع الحالات (قيمة)</div>
+      <div class="chart-sub">SOLD / OUTED / EXCHANGE / BLANC</div>
+      <div style="height:260px"><canvas id="collStatusChart"></canvas></div>
     </div>
-    <div class="pagination" id="collPagination"></div>
+  </div>
+
+  <div class="charts-grid" style="margin-bottom:20px">
+    <div class="chart-card">
+      <div class="chart-title">📅 التعاقدات السنوية</div>
+      <div class="chart-sub">عدد الوحدات المتعاقد عليها سنوياً</div>
+      <div style="height:240px"><canvas id="collYearChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">⏱️ توزيع سنوات التقسيط</div>
+      <div class="chart-sub">عدد الوحدات لكل فترة تقسيط</div>
+      <div style="height:240px"><canvas id="collInstChart"></canvas></div>
+    </div>
   </div>
 
 </div>
