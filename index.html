@@ -5951,9 +5951,10 @@ function mkhView(v){
     document.getElementById('mkhV_'+x).style.display = ((x===v||(x==='log'&&v==='cost'))?'':'none'); });
   document.querySelectorAll('.mkh-subtab').forEach(function(b){
     b.classList.toggle('active', b.getAttribute('data-v')===v); });
-  if(v==='cat'){ mkhRenderCat(); MKHL.view=mkhLogCompute(); mkhCostChartsRender(); }
+  if(v==='cat'){ if(MKHL.built) mkhResetFilters(); mkhRenderCat(); MKHL.view=mkhLogCompute(); mkhCostChartsRender(); }
+  var fb=document.getElementById('mkhFilters'); if(fb) fb.style.display=(v==='cat'?'none':'');
   if(v==='time') mkhRenderTime();
-  var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'?'none':'');
+  var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'||v==='cat'?'none':'');
   document.querySelectorAll('#mkhTools [data-v]').forEach(function(b){ b.style.display=(b.getAttribute('data-v').split(' ').indexOf(v)>=0?'':'none'); });
   var ck=document.getElementById('mkhCostKpi'); if(ck) ck.style.display=(v==='cost'?'':'none');
   if(v==='log'||v==='cost') mkhLogRender();
