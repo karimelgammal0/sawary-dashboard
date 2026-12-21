@@ -2231,11 +2231,11 @@
   <div class="filters-bar" style="margin-bottom:20px">
     <div class="filter-group">
       <label class="filter-label">من تاريخ</label>
-      <input type="date" class="filter-input" id="vcFilterDateFrom" onchange="renderViewComp()">
+      <input type="date" class="filter-input" id="vcFilterDateFrom" min="1900-01-01" max="9999-12-31" onchange="this.value=this.value.replace(/^(\d{4})\d+/,'$1');renderViewComp()">
     </div>
     <div class="filter-group">
       <label class="filter-label">إلى تاريخ</label>
-      <input type="date" class="filter-input" id="vcFilterDateTo" onchange="renderViewComp()">
+      <input type="date" class="filter-input" id="vcFilterDateTo" min="1900-01-01" max="9999-12-31" onchange="this.value=this.value.replace(/^(\d{4})\d+/,'$1');renderViewComp()">
     </div>
     <button class="filter-btn reset" onclick="document.getElementById('vcFilterDateFrom').value='';document.getElementById('vcFilterDateTo').value='';renderViewComp();">↺ إعادة تعيين</button>
   </div>
