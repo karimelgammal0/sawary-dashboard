@@ -1274,14 +1274,14 @@
 
 <!-- Main Tab Navigation -->
 <div class="main-tabs">
-  <button class="main-tab active" id="grpCostBtn" onclick="switchGroup('cost')">
-    💸 التكاليف
+  <button class="main-tab" id="grpSummaryBtn" onclick="switchGroup('summary')">
+    📊 ملخص المشروع
   </button>
   <button class="main-tab" id="grpRevBtn" onclick="switchGroup('rev')">
     📈 الإيراد
   </button>
-  <button class="main-tab" id="grpSummaryBtn" onclick="switchGroup('summary')">
-    📊 ملخص المشروع
+  <button class="main-tab active" id="grpCostBtn" onclick="switchGroup('cost')">
+    💸 التكاليف
   </button>
   <button class="main-tab" id="grpDataBtn" onclick="switchGroup('data')">
     ✏️ إدارة البيانات
@@ -1513,6 +1513,8 @@
       <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
       <button class="mkh-btn mkh-editonly" onclick="mkhForceUpload()" title="بيكتب فوق اللي على السيرفر — استخدمه أول مرة بس">⬆️ رفع كل التصنيف الحالي (أول مرة)</button>
+      <button class="mkh-btn mkh-editonly" onclick="mkhCertSeedBtn()" title="بيرفع كل المستخلصات (كل الجهات وبنودها) من cert_data.json على Supabase ويكتب فوق اللي هناك">⬆️ رفع كل المستخلصات للسيرفر</button>
+      <span id="mkhUpStatus" data-plain="1" class="mkh-editonly" style="font-size:12px;color:var(--muted);align-self:center"></span>
       <span id="mkhLogToast" style="color:#10b981;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s"></span>
       <button class="mkh-btn" data-v="cost log" onclick="mkhLogExport()">⬇️ تصدير اللوج</button>
       <button class="mkh-btn" data-v="ent" onclick="mkhExport('entities')">⬇️ تصدير الموردين</button>
@@ -2332,7 +2334,7 @@ function loadEmbeddedData() {
 }
 
 function showUploadHint() {
-  document.getElementById('lastUpdate').textContent = 'ارفع ملفات البيانات من تبويب الإعدادات';
+  document.getElementById('lastUpdate').textContent = '';
 }
 
 function initDashboard(data) {
@@ -6512,7 +6514,7 @@ function mkhSyncPull(manual){
   var since=Object.keys(MKHL.cls.lines).length?mkhSbLast():0;
   return mkhSbRead(since).then(function(r){
     MKHL.busy=false;
-    if(!r.n&&!r.cfg&&!since){ return mkhLoadFile(manual,'⚠️ قاعدة البيانات فاضية — من الإعدادات دوس «رفع كل التصنيف الحالي» أول مرة'); }
+    if(!r.n&&!r.cfg&&!since){ return mkhLoadFile(manual,'⚠️ قاعدة البيانات فاضية — دوس «رفع كل التصنيف الحالي» أول مرة (في وضع التعديل)'); }
     mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT);
     return mkhSeedMerge().then(function(n){ MKHL.msg=''; mkhAfterRemote(); if(n&&MKHL.edit) mkhAutoSave(); if(manual) mkhLogToast('تم تحديث التصنيف من السيرفر'+(n?' • '+n+' سطر جديد من classification.json محتاج حفظ':'')); });
   }).catch(function(e){ MKHL.busy=false; return mkhLoadFile(manual,'⚠️ تعذر الاتصال بالسيرفر (شغال على آخر نسخة محفوظة)'); }); }
@@ -7342,7 +7344,7 @@ function mkhApply(data){
   try{ var pc=document.getElementById('dspCerts'); if(pc&&pc.classList.contains('active')&&!DC.busy) dcRender(); }catch(e){}
 }
 function mkhSetStatus(html,cls){
-  var el=document.getElementById('mkhUpStatus'); if(!el) return; el.className='file-card-status '+(cls||'embedded'); el.innerHTML=html;
+  var el=document.getElementById('mkhUpStatus'); if(!el) return; if(!el.dataset.plain) el.className='file-card-status '+(cls||'embedded'); el.innerHTML=html;
 }
 function mkhRenderSettingsStatus(extra){
   var m=MKH.meta;
