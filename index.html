@@ -1459,7 +1459,6 @@
     <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل التكاليف</button>
     <button class="mkh-subtab" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
     <button class="mkh-subtab" data-v="cat" onclick="mkhView('cat')">🗂️ مراكز التكلفة والأنواع</button>
-    <button class="mkh-subtab" data-v="time" onclick="mkhView('time')">📅 التوزيع الزمني</button>
   </div>
 
   <div class="filters-bar" id="mkhFilters" style="margin-bottom:8px">
@@ -1569,14 +1568,13 @@
       <div class="chart-title">حجم الأعمال حسب نوع الأعمال</div>
       <div style="height:420px"><canvas id="mkhCatChart"></canvas></div>
     </div>
-    <div class="table-section">
-      <div class="table-header"><div class="table-title">مركز التكلفة › نوع الأعمال › البند الفرعي</div><div class="table-count" id="mkhCatCount">-</div></div>
-      <div class="table-wrap" style="max-height:520px">
-        <table id="mkhCatTable">
-          <thead><tr><th>مركز التكلفة / نوع الأعمال / البند الفرعي</th><th>عدد الجهات</th><th>حجم الأعمال</th><th>%</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+    <div class="chart-card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div class="chart-title" style="margin:0">حجم الأعمال المنفذة شهرياً (من تواريخ المستخلصات)</div><select class="filter-select" id="mkhTimeCC" onchange="mkhRenderTime(1)" style="width:auto;min-width:170px;padding:6px 10px;font-size:12px"><option value="">كل مراكز التكلفة</option></select></div>
+      <div style="height:400px"><canvas id="mkhTimeChart"></canvas></div>
+    </div>
+    <div class="chart-card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div class="chart-title" style="margin:0">التراكمي</div><select class="filter-select" id="mkhCumCC" onchange="mkhRenderTime(2)" style="width:auto;min-width:170px;padding:6px 10px;font-size:12px"><option value="">كل مراكز التكلفة</option></select></div>
+      <div style="height:340px"><canvas id="mkhCumChart"></canvas></div>
     </div>
   </div>
 
@@ -1599,18 +1597,6 @@
     </div>
     <div id="mkhLogPager" style="text-align:center;margin:12px 0"></div>
     <div style="font-size:11px;color:var(--muted);line-height:1.8">اللوج بيعرض بنود <b>آخر مستخلص تراكمي</b> لكل مقاول/مورد. التصنيف بيتحسب على الأعمال بس — الضريبة والتأمين والخصومات مش بتتوزع على مراكز التكلفة. بند «فرق غير مفصّل» بيظهر لو إجمالي الأعمال في المستخلص مختلف عن مجموع بنوده. دوس shift وإنت بتحدد صندوقين عشان تحدد المدى اللي بينهم.</div>
-  </div>
-
-  <!-- TIMELINE -->
-  <div class="mkh-view" id="mkhV_time" style="display:none">
-    <div class="chart-card">
-      <div class="chart-title">حجم الأعمال المنفذة شهرياً (من تواريخ المستخلصات)</div>
-      <div style="height:400px"><canvas id="mkhTimeChart"></canvas></div>
-    </div>
-    <div class="chart-card" style="margin-top:16px">
-      <div class="chart-title">التراكمي</div>
-      <div style="height:340px"><canvas id="mkhCumChart"></canvas></div>
-    </div>
   </div>
 
   <!-- ISSUES -->
@@ -5945,13 +5931,12 @@ function initCertsTab(){
 
 function mkhView(v){
   mkhCurView=v;
-  ['ent','cat','log','time'].forEach(function(x){
+  ['ent','cat','log'].forEach(function(x){
     document.getElementById('mkhV_'+x).style.display = ((x===v||(x==='log'&&v==='cost'))?'':'none'); });
   document.querySelectorAll('.mkh-subtab').forEach(function(b){
     b.classList.toggle('active', b.getAttribute('data-v')===v); });
-  if(v==='cat'){ if(MKHL.built) mkhResetFilters(); mkhRenderCat(); MKHL.view=mkhLogCompute(); mkhCostChartsRender(); }
+  if(v==='cat'){ if(MKHL.built) mkhResetFilters(); mkhRenderCat(); mkhRenderTime(); MKHL.view=mkhLogCompute(); mkhCostChartsRender(); }
   var fb=document.getElementById('mkhFilters'); if(fb) fb.style.display=(v==='cat'?'none':'');
-  if(v==='time') mkhRenderTime();
   var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'||v==='cat'?'none':'');
   document.querySelectorAll('#mkhTools [data-v]').forEach(function(b){ b.style.display=(b.getAttribute('data-v').split(' ').indexOf(v)>=0?'':'none'); });
   var ck=document.getElementById('mkhCostKpi'); if(ck) ck.style.display=(v==='cost'?'':'none');
@@ -6595,7 +6580,9 @@ function mkhLocMap(e){
     m[ls[0]]=(m[ls[0]]||0)+(Number(r.a)||0); });
   e._loc=m; return m;
 }
+var MKH_FOVR=null;
 function mkhGetF(){
+  if(MKH_FOVR) return {q:'',cc:MKH_FOVR.cc||'',type:'',cat:'',an:'',party:'',loc:'',from:'',to:''};
   function v(id){ var el=document.getElementById(id); return el?el.value:''; }
   return {q:(v('mkhSearch')||'').trim().toLowerCase(), cc:v('mkhCCSel'), type:v('mkhTypeSel'), cat:v('mkhCatSel'), an:v('mkhAnSel'), party:v('mkhPartySel'), loc:v('mkhLocSel'), from:v('mkhFrom'), to:v('mkhTo')};
 }
@@ -6657,7 +6644,7 @@ function mkhRefresh(skipLog){
   if(!MKH_INIT) return;
   var vs=mkhCompute(); mkhRenderKpis(vs); mkhRenderNote(vs);
   mkhRenderEnt(); mkhRenderCat();
-  if(mkhCurView==='time') mkhRenderTime();
+  if(mkhCurView==='cat') mkhRenderTime();
   if(mkhCurView==='cat'){ MKHL.view=mkhLogCompute(); mkhCostChartsRender(); }
   if((mkhCurView==='log'||mkhCurView==='cost')&&skipLog!==true) mkhLogRender();
 }
@@ -6734,17 +6721,6 @@ function mkhRenderCat(){
   var order=mkhHier().ccs;
   function arr(o){ return Object.keys(o).map(function(k){ var g=o[k]; g.n=Object.keys(g.ents).length; g.list=g.kids?arr(g.kids):[]; return g; }).sort(function(a,b){return b.works-a.works;}); }
   var CL=arr(CC).sort(function(a,b){ return order.indexOf(a.name)-order.indexOf(b.name); });
-  var tot=CL.reduce(function(a,c){return a+c.works;},0)||1, nT=0, nS=0;
-  CL.forEach(function(C){ nT+=C.list.length; C.list.forEach(function(T){ nS+=T.list.length; }); });
-  document.getElementById('mkhCatCount').textContent=CL.length+' مركز تكلفة • '+nT.toLocaleString('ar-EG')+' نوع أعمال • '+nS.toLocaleString('ar-EG')+' بند فرعي • '+mkhN(tot)+' ج.م';
-  function cells(c){ return '<td class="mkh-num">'+mkhN(c.n)+'</td><td class="mkh-num" style="font-weight:800">'+mkhN(c.works)+'</td><td class="mkh-num">'+((c.works/tot)*100).toFixed(1)+'%</td></tr>'; }
-  var html=[];
-  CL.forEach(function(C){
-    html.push('<tr style="background:rgba(139,92,246,.16);font-weight:900"><td>🏷️ '+mkhEsc(C.name)+'</td>'+cells(C));
-    C.list.forEach(function(T){
-      html.push('<tr style="background:rgba(59,130,246,.09);font-weight:800"><td style="padding-right:22px">'+mkhEsc(T.name)+'</td>'+cells(T));
-      T.list.forEach(function(S){ html.push('<tr><td style="padding-right:44px;color:var(--dim)">'+mkhEsc(S.name)+'</td>'+cells(S)); }); }); });
-  document.querySelector('#mkhCatTable tbody').innerHTML=html.join('');
   if(typeof Chart==='undefined') return;
   var cv=document.getElementById('mkhCatChart'); if(!cv) return;
   if(mkhCatChart) mkhCatChart.destroy();
@@ -6758,27 +6734,33 @@ function mkhRenderCat(){
       scales:{x:{ticks:{callback:function(v){return mkhS(v);}}},y:{ticks:{font:{size:11}}}}}});
 }
 
-function mkhRenderTime(){
+function mkhTimeSeries(cc){
+  var TM={}; MKH_FOVR={cc:cc||''};
+  try{ mkhCompute({noLoc:true,noDate:true}).forEach(function(v){ (v.e.certs||[]).forEach(function(c){
+    if(!c.d) return; var m=c.d.slice(0,7); TM[m]=(TM[m]||0)+(Number(c.cw)||0)*(v.share==null?1:v.share); }); }); }
+  finally{ MKH_FOVR=null; }
+  var L=Object.keys(TM).sort(), V=L.map(function(m){ return TM[m]; });
+  return {L:L,V:V};
+}
+function mkhTimeFill(id){
+  var el=document.getElementById(id); if(!el||el.options.length>1) return;
+  var src=document.getElementById('mkhCCSel'); if(!src) return;
+  for(var i=0;i<src.options.length;i++){ if(!src.options[i].value) continue; var o=document.createElement('option'); o.value=src.options[i].value; o.textContent=src.options[i].textContent; el.appendChild(o); } }
+function mkhRenderTime(which){
   if(typeof Chart==='undefined') return;
-  var f=mkhGetF(), TM={};
-  mkhCompute({noLoc:true,noDate:true}).forEach(function(v){ (v.e.certs||[]).forEach(function(c){
-    if(!c.d) return; if(f.from&&c.d<f.from) return; if(f.to&&c.d>f.to) return;
-    var m=c.d.slice(0,7); TM[m]=(TM[m]||0)+(Number(c.cw)||0)*(v.share==null?1:v.share); }); });
-  var T=Object.keys(TM).sort().map(function(m){return {m:m,a:TM[m]};}), L=T.map(function(x){return x.m;}), V=T.map(function(x){return x.a;});
-  var cum=[],s=0; V.forEach(function(v){ s+=v; cum.push(s); });
-  var c1=document.getElementById('mkhTimeChart'), c2=document.getElementById('mkhCumChart');
-  if(mkhTimeChart) mkhTimeChart.destroy();
-  if(mkhCumChart) mkhCumChart.destroy();
-  mkhTimeChart=new Chart(c1,{type:'bar',data:{labels:L,datasets:[{label:'أعمال منفذة',data:V,
-    backgroundColor:'rgba(16,185,129,.7)',borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+  mkhTimeFill('mkhTimeCC'); mkhTimeFill('mkhCumCC');
+  var opt={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:function(x){return mkhN(x.raw)+' ج.م';}}}},
-      scales:{y:{ticks:{callback:function(v){return mkhS(v);}}}}}});
-  mkhCumChart=new Chart(c2,{type:'line',data:{labels:L,datasets:[{label:'تراكمي',data:cum,
-    borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.3,pointRadius:0}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
-      tooltip:{callbacks:{label:function(x){return mkhN(x.raw)+' ج.م';}}}},
-      scales:{y:{ticks:{callback:function(v){return mkhS(v);}}}}}});
+      scales:{y:{ticks:{callback:function(v){return mkhS(v);}}}}};
+  if(!which||which===1){
+    var A=mkhTimeSeries(document.getElementById('mkhTimeCC').value), c1=document.getElementById('mkhTimeChart');
+    if(mkhTimeChart) mkhTimeChart.destroy();
+    mkhTimeChart=new Chart(c1,{type:'bar',data:{labels:A.L,datasets:[{label:'أعمال منفذة',data:A.V,backgroundColor:'rgba(16,185,129,.7)',borderRadius:4}]},options:opt}); }
+  if(!which||which===2){
+    var B=mkhTimeSeries(document.getElementById('mkhCumCC').value), cum=[],s=0; B.V.forEach(function(v){ s+=v; cum.push(s); });
+    var c2=document.getElementById('mkhCumChart'); if(mkhCumChart) mkhCumChart.destroy();
+    mkhCumChart=new Chart(c2,{type:'line',data:{labels:B.L,datasets:[{label:'تراكمي',data:cum,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.3,pointRadius:0}]},options:JSON.parse(JSON.stringify(opt))}); 
+    mkhCumChart.options.plugins.tooltip.callbacks={label:function(x){return mkhN(x.raw)+' ج.م';}}; mkhCumChart.options.scales.y.ticks.callback=function(v){return mkhS(v);}; mkhCumChart.update(); }
 }
 
 function mkhIssEnt(i){ if(!MKH._em){ MKH._em={}; MKH.entities.forEach(function(e){ MKH._em[e.ent]=e; }); } return MKH._em[i.ent]; }
@@ -7284,10 +7266,10 @@ function mkhApply(data){
   MKH=data; if(!MKH.meta) MKH.meta={}; MKH.issues=MKH.issues||[]; MKH.meta.issues_n=MKH.issues.length; MKH.meta.rules=MKH_RULES; MKH_LOADED=true;
   mkhCanonAll();
   MKH_INIT=false; MKHL.built=false; MKHL.sel={}; MKHL.selN=0; MKHL.ver++; MKHL._h=null;
-  ['mkhCCSel','mkhTypeSel','mkhCatSel','mkhAnSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
+  ['mkhTimeCC','mkhCumCC','mkhCCSel','mkhTypeSel','mkhCatSel','mkhAnSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
   var mo=document.getElementById('mkhModal'); if(mo) mo.classList.remove('open');
   initCertsTab();
-  if(mkhCurView==='time' && typeof mkhRenderTime==='function') mkhRenderTime();
+  if(mkhCurView==='cat' && typeof mkhRenderTime==='function') mkhRenderTime();
 }
 function mkhSetStatus(html,cls){
   var el=document.getElementById('mkhUpStatus'); if(!el) return; el.className='file-card-status '+(cls||'embedded'); el.innerHTML=html;
