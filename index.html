@@ -1286,9 +1286,6 @@
   <button class="main-tab" id="grpDataBtn" onclick="switchGroup('data')">
     ✏️ إدارة البيانات
   </button>
-  <button class="main-tab" id="grpSettingsBtn" onclick="switchGroup('settings')">
-    ⚙️ الإعدادات
-  </button>
 </div>
 <div class="sub-tabs" id="subTabs"></div>
 
@@ -2182,238 +2179,7 @@
 
 </div>
 </div><!-- /tabData -->
-<!-- TAB: SETTINGS -->
-<div class="tab-panel" id="tabViewComp">
-<div class="main" style="padding-top:24px">
 
-  <!-- Header + Filters -->
-  <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start">
-    <div>
-      <div style="font-size:20px;font-weight:700;color:var(--text)">🔭 مقارنة المبيعات — Club vs Plaza</div>
-      <div style="font-size:13px;color:var(--muted);margin-top:4px">تحليل مقارن شامل بين وحدات الـ Club View ووحدات الـ Plaza View</div>
-    </div>
-  </div>
-
-  <!-- Filters: 2 per row -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
-    <!-- Row 1 -->
-    <select class="filter-select" id="vcFilterBuilding" onchange="renderViewComp()">
-      <option value="">كل المباني</option>
-    </select>
-    <select class="filter-select" id="vcFilterView" onchange="renderViewComp()">
-      <option value="">🏟️+🏙️ الكل</option>
-      <option value="club">🏟️ Club فقط</option>
-      <option value="plaza">🏙️ Plaza فقط</option>
-    </select>
-    <!-- Row 2 -->
-    <select class="filter-select" id="vcFilterSource" onchange="renderViewComp()">
-      <option value="">شقق + جراجات</option>
-      <option value="شقق">🏠 شقق فقط</option>
-      <option value="جراج">🚗 جراجات فقط</option>
-    </select>
-    <select class="filter-select" id="vcFilterStatus" onchange="renderViewComp()">
-      <option value="">كل الحالات</option>
-      <option value="SOLD">✅ SOLD</option>
-      <option value="OUTED">🔄 OUTED</option>
-      <option value="EXCHANGE">🔀 EXCHANGE</option>
-      <option value="BLANC">⬜ BLANC</option>
-    </select>
-    <!-- Row 3 -->
-    <select class="filter-select" id="vcFilterYear" onchange="renderViewComp()">
-      <option value="">كل السنين</option>
-    </select>
-    <select class="filter-select" id="vcFilterInstallment" onchange="renderViewComp()">
-      <option value="">كل سنوات التقسيط</option>
-    </select>
-  </div>
-
-  <!-- Date range (same style as costs tab) -->
-  <div class="filters-bar" style="margin-bottom:20px">
-    <div class="filter-group">
-      <label class="filter-label">من تاريخ</label>
-      <input type="date" class="filter-input" id="vcFilterDateFrom" min="1900-01-01" max="9999-12-31" onchange="this.value=this.value.replace(/^(\d{4})\d+/,'$1');renderViewComp()">
-    </div>
-    <div class="filter-group">
-      <label class="filter-label">إلى تاريخ</label>
-      <input type="date" class="filter-input" id="vcFilterDateTo" min="1900-01-01" max="9999-12-31" onchange="this.value=this.value.replace(/^(\d{4})\d+/,'$1');renderViewComp()">
-    </div>
-    <button class="filter-btn reset" onclick="document.getElementById('vcFilterDateFrom').value='';document.getElementById('vcFilterDateTo').value='';renderViewComp();">↺ إعادة تعيين</button>
-  </div>
-
-  <!-- KPI Comparison Cards -->
-  <div id="vcKpiGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px"></div>
-
-  <!-- Timeline chart -->
-  <div style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">📅 سعر المتر لكل وحدة مباعة</div>
-      <div class="chart-sub">كل نقطة = وحدة | Club vs Plaza عبر الزمن</div>
-      <div style="height:360px"><canvas id="vcMonthChart"></canvas></div>
-    </div>
-  </div>
-
-  <!-- Charts Row 1: Revenue + Count -->
-  <div class="charts-grid" style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">💰 إجمالي الإيرادات</div>
-      <div class="chart-sub">Club vs Plaza — بالمليون ج.م</div>
-      <div style="height:280px"><canvas id="vcRevenueChart"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title">🏠 عدد الوحدات المباعة</div>
-      <div class="chart-sub">توزيع الوحدات حسب الفيو والحالة</div>
-      <div style="height:280px"><canvas id="vcCountChart"></canvas></div>
-    </div>
-  </div>
-
-  <!-- Charts Row 2: Avg Price/m + Area -->
-  <div class="charts-grid" style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">📐 متوسط سعر المتر</div>
-      <div class="chart-sub">Club vs Plaza — ج.م / م²</div>
-      <div style="height:260px"><canvas id="vcPriceChart"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-title">📏 إجمالي المساحات</div>
-      <div class="chart-sub">Club vs Plaza — م²</div>
-      <div style="height:260px"><canvas id="vcAreaChart"></canvas></div>
-    </div>
-  </div>
-
-  <!-- Charts Row 4: Building breakdown + Unit Comparison -->
-  <div class="charts-grid" style="margin-bottom:20px">
-    <div class="chart-card">
-      <div class="chart-title">🏢 توزيع حسب المبنى</div>
-      <div class="chart-sub">إيرادات كل مبنى مقسّمة بين Club و Plaza</div>
-      <div style="height:280px"><canvas id="vcBuildingChart"></canvas></div>
-    </div>
-    <div class="chart-card" id="vcCompareCard">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div>
-          <div class="chart-title">⚖️ مقارنة الوحدات</div>
-          <div class="chart-sub">اضغط على نقطة في التايم لاين أو ابحث بالكود</div>
-        </div>
-        <button onclick="vcClearCompare()" style="background:transparent;border:1px solid #334155;color:#94a3b8;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:Cairo,sans-serif">🗑️ مسح الكل</button>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:12px">
-        <input id="vcAddCodeInput" type="text" placeholder="رقم الوحدة (مثال: ST02-101)" oninput="vcSearchCode()" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-family:Cairo,sans-serif;font-size:12px;outline:none" onkeydown="if(event.key==='Enter')vcConfirmAddCode()">
-        <button onclick="vcConfirmAddCode()" style="background:#3b82f6;border:none;color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-family:Cairo,sans-serif;font-size:12px;white-space:nowrap">➕ إضافة</button>
-      </div>
-      <div id="vcCodeSuggestions" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;max-height:150px;overflow-y:auto;margin-bottom:8px;position:relative;z-index:10"></div>
-      <div id="vcCompareBody" style="overflow-y:auto;max-height:320px">
-        <div id="vcCompareEmpty" style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">
-          <div style="font-size:32px;margin-bottom:8px">➕</div>
-          <div>اضغط على نقطة في التايم لاين لإضافة وحدة للمقارنة</div>
-        </div>
-        <div id="vcCompareTable" style="display:none">
-          <table style="width:100%;border-collapse:collapse;font-size:11px">
-            <thead>
-              <tr style="background:var(--surface);position:sticky;top:0;z-index:1">
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">الكود</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">تاريخ البيع</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">المساحة</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">سعر المتر</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">الفيو</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">المقدم%</th>
-                <th style="padding:7px 8px;text-align:right;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)">التسليم</th>
-                <th style="padding:7px 4px;border-bottom:1px solid var(--border)"></th>
-              </tr>
-            </thead>
-            <tbody id="vcCompareRows"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Detail table -->
-  <div class="table-section">
-    <div class="table-header">
-      <div>
-        <div class="table-title">📋 جدول تفاصيل المقارنة</div>
-        <div class="table-count" id="vcTableCount">-</div>
-      </div>
-      <input type="text" class="table-search" id="vcSearch" placeholder="🔍 بحث بالعميل / الكود / المبنى..." oninput="vcOnSearch()">
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr>
-          <th>الفيو</th>
-          <th>المبنى</th>
-          <th>الكود</th>
-          <th>العميل</th>
-          <th>المساحة</th>
-          <th>سعر المتر</th>
-          <th>سعر الوحدة</th>
-          <th>الحالة</th>
-          <th>التاريخ</th>
-        </tr></thead>
-        <tbody id="vcTableBody"></tbody>
-      </table>
-    </div>
-    <div class="pagination" id="vcPagination"></div>
-  </div>
-
-</div>
-</div><!-- /tabViewComp -->
-
-<div class="tab-panel" id="tabSettings">
-<div class="main" style="padding-top:24px">
-
-  <div style="max-width:720px;margin:0 auto">
-    <div style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:6px">⚙️ إعدادات البيانات</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:28px">البيانات بتتحمّل من قاعدة البيانات (Supabase) — الرفع والتعديل من تبويب إدارة البيانات</div>
-
-    <!-- Issues -->
-    <details class="file-card" id="mkhIssBox" style="margin-bottom:16px;display:block" ontoggle="if(this.open) mkhRenderIss()">
-      <summary style="cursor:pointer;font-size:15px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span>⚠️ الملاحظات والأخطاء في ملفات المستخلصات</span><span class="mkh-badge" id="mkhIssCount">0</span>
-        <button class="mkh-btn" style="margin-inline-start:auto" onclick="event.preventDefault();event.stopPropagation();mkhExport('issues')">⬇️ تصدير الملاحظات</button>
-      </summary>
-      <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">كل ملاحظات الفحص التلقائي للملفات (الفلاتر العامة مش بتأثر هنا).</div>
-    <div class="filters-bar" style="margin-bottom:14px;background:transparent;padding:0;border:0">
-      <div class="filter-group">
-        <label class="filter-label">نوع الملاحظة</label>
-        <select class="filter-select" id="mkhIssType" onchange="mkhRenderIss()"><option value="">الكل</option></select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-label">الأهمية</label>
-        <select class="filter-select" id="mkhIssSev" onchange="mkhRenderIss()">
-          <option value="">الكل</option><option value="high">عالية</option><option value="med">متوسطة</option><option value="low">منخفضة</option>
-        </select>
-      </div>
-      <div class="filter-group" style="flex:2;min-width:220px">
-        <label class="filter-label">بحث</label>
-        <input class="filter-select" id="mkhIssSearch" placeholder="اسم أو بند..." oninput="mkhRenderIss()">
-      </div>
-    </div>
-    <div id="mkhIssLegend" class="mkh-legend"></div>
-    <div class="table-section">
-      <div class="table-header"><div class="table-title">الملاحظات والاختلافات</div><div class="table-count" id="mkhIssShown">-</div></div>
-      <div class="table-wrap" style="max-height:620px">
-        <table id="mkhIssTable">
-          <thead><tr><th>الأهمية</th><th>النوع</th><th>البند الفرعي</th><th>الجهة</th><th>مستخلص</th><th>الملاحظة</th><th>الملف</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-  
-    </details>
-
-    <div style="margin-top:28px;padding:16px 20px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:12px">
-      <div style="font-size:13px;font-weight:700;color:#ef4444;margin-bottom:10px">🗑️ مسح البيانات المحفوظة</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">سيعود الداشبورد للبيانات الأصلية المضمّنة في الملف</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button onclick="settingsClear('costs')"  class="data-btn danger" style="font-size:12px;padding:7px 14px">💸 مسح التكاليف</button>
-        <button onclick="settingsClear('sales')"  class="data-btn danger" style="font-size:12px;padding:7px 14px">📈 مسح المبيعات</button>
-        <button onclick="settingsClear('payments')" class="data-btn danger" style="font-size:12px;padding:7px 14px">💳 مسح التحصيلات</button>
-        <button onclick="settingsClear('all')"    class="data-btn danger" style="font-size:12px;padding:7px 14px;background:#7f1d1d">🗑️ مسح الكل وإعادة تعيين</button>
-      </div>
-    </div>
-  </div>
-
-</div>
-</div><!-- /tabSettings -->
 
 
 <!-- Save toast -->
@@ -3432,10 +3198,9 @@ var TAB_GROUPS={
   cost:{btn:'grpCostBtn',subs:[['certs','📑 مستخلصات التكاليف'],['cost','💳 مدفوعات']]},
   rev:{btn:'grpRevBtn',subs:[['sales','📈 المبيعات'],['coll','💳 التحصيلات'],['viewComp','🔭 مقارنة المبيعات']]},
   summary:{btn:'grpSummaryBtn',subs:[['summary','']]},
-  data:{btn:'grpDataBtn',subs:[['data','']]},
-  settings:{btn:'grpSettingsBtn',subs:[['settings','']]}
+  data:{btn:'grpDataBtn',subs:[['data','']]}
 };
-var TAB_TO_GROUP={certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data',settings:'settings'};
+var TAB_TO_GROUP={certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
 document.addEventListener('DOMContentLoaded',function(){ switchTab('certs'); });
 function switchGroup(g){ switchTab(TAB_GROUPS[g].subs[0][0]); }
 function renderTabNav(tab){
@@ -3448,10 +3213,10 @@ function renderTabNav(tab){
   bar.innerHTML=subs.map(function(s){ return '<button class="sub-tab'+(s[0]===tab?' active':'')+'" onclick="switchTab(\''+s[0]+'\')">'+s[1]+'</button>'; }).join('');
 }
 function switchTab(tab) {
-  ['tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabSettings','tabViewComp'].forEach(function(id){
+  ['tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.classList.remove('active');
   });
-  ['tabSummaryBtn','tabCostBtn','tabCertsBtn','tabSalesBtn','tabCollBtn','tabDataBtn','tabSettingsBtn','tabViewCompBtn'].forEach(function(id){
+  ['tabSummaryBtn','tabCostBtn','tabCertsBtn','tabSalesBtn','tabCollBtn','tabDataBtn','tabViewCompBtn'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.classList.remove('active');
   });
   var panel=document.getElementById('tab'+tab.charAt(0).toUpperCase()+tab.slice(1));
@@ -3462,7 +3227,6 @@ function switchTab(tab) {
   if(tab==='sales') initSalesTab();
   if(tab==='coll')  initCollTab();
   if(tab==='data')     initDataTab();
-  if(tab==='settings') initSettingsTab();
   if(tab==='summary')  initSummaryTab();
   if(tab==='viewComp') {
     requestAnimationFrame(function(){
@@ -6169,16 +5933,8 @@ function initCertsTab(){
   document.getElementById('mkhMeta').textContent =
     m.files.toLocaleString('ar-EG')+' ملف إكسل • '+m.certs.toLocaleString('ar-EG')+' مستخلص • '+
     m.ents.toLocaleString('ar-EG')+' مورد/مقاول'+(m.updated?(' • آخر تحديث: '+m.updated):'');
-  document.getElementById('mkhIssCount').textContent=MKH.issues.length.toLocaleString('ar-EG');
 
   mkhLinesBuild(); mkhRebuildFilters();
-  var ts=document.getElementById('mkhIssType'), seen={};
-  MKH.issues.forEach(function(i){ if(!seen[i.t]){ seen[i.t]=1; var o=document.createElement('option');
-    o.value=i.t; o.textContent=MKH_TYPES[i.t]||i.t; ts.appendChild(o); } });
-  var cnt={}; MKH.issues.forEach(function(i){ cnt[i.t]=(cnt[i.t]||0)+1; });
-  document.getElementById('mkhIssLegend').innerHTML=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];})
-    .map(function(k){ return '<span>'+mkhEsc(MKH_TYPES[k]||k)+': <b>'+cnt[k].toLocaleString('ar-EG')+'</b></span>'; }).join('');
-
   mkhRebuildFilters(); mkhView('cost'); mkhEditUI(); mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
 }
 
