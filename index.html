@@ -1342,6 +1342,55 @@
   .table-count { font-size:12px; font-weight:700; color:var(--muted); }
   .badge { font-weight:800; border-radius:999px; }
 
+
+  /* ═══════════ TODAY ═══════════ */
+  .td-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .td-greet{font-size:26px;font-weight:900;color:var(--text);line-height:1.3}
+  .td-date{font-size:14px;color:var(--dim);margin-top:4px;font-weight:600}
+  .td-alerts{display:flex;gap:8px;flex-wrap:wrap}
+  .td-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;transition:transform .15s,border-color .15s}
+  .td-chip:hover{transform:translateY(-1px);border-color:var(--accent)}
+  .td-chip.red{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.4);color:#f87171}
+  .td-chip.amber{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4);color:#fbbf24}
+  .td-chip.blue{background:rgba(91,141,239,.12);border-color:rgba(91,141,239,.4);color:#8fb0f5}
+  body.light-theme .td-chip.red{color:#b91c1c}
+  body.light-theme .td-chip.amber{color:#92400e}
+  body.light-theme .td-chip.blue{color:#1d4ed8}
+  .td-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+  .td-kpi{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;transition:transform .2s,box-shadow .2s;min-height:118px}
+  .td-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .td-kpi::before{content:'';position:absolute;top:0;right:0;left:0;height:3px;background:var(--c,var(--accent))}
+  .td-kpi-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .td-kpi-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,transparent)}
+  .td-kpi-lb{font-size:13px;font-weight:700;color:var(--dim)}
+  .td-kpi-v{font-size:28px;font-weight:900;color:var(--text);line-height:1.15;font-variant-numeric:tabular-nums}
+  .td-kpi-v small{font-size:14px;font-weight:700;color:var(--muted);margin-inline-start:6px}
+  .td-kpi-s{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .td-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .td-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;min-width:0}
+  .td-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .td-card-t{font-size:15px;font-weight:800;color:var(--text)}
+  .td-card-t em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);margin-inline-start:8px}
+  .td-more{font-size:12.5px;font-weight:700;color:var(--accent);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px}
+  .td-more:hover{background:rgba(91,141,239,.12)}
+  .td-list{width:100%;border-collapse:collapse}
+  .td-list td{padding:9px 6px;font-size:13px;color:var(--text);border-top:1px solid var(--border);vertical-align:middle}
+  .td-list tr:first-child td{border-top:none}
+  .td-list td.n{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;text-align:left}
+  .td-list td.m{color:var(--muted);white-space:nowrap}
+  .td-list td.nm{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+  .td-list tr.go{cursor:pointer}
+  .td-list tr.go:hover td{background:rgba(91,141,239,.07)}
+  .td-tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800}
+  .td-tag.red{background:rgba(239,68,68,.14);color:#f87171}
+  .td-tag.amber{background:rgba(245,158,11,.14);color:#fbbf24}
+  .td-tag.green{background:rgba(16,185,129,.14);color:#34d399}
+  body.light-theme .td-tag.red{color:#b91c1c}
+  body.light-theme .td-tag.amber{color:#92400e}
+  body.light-theme .td-tag.green{color:#047857}
+  .td-empty{padding:22px 0;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:1000px){.td-kpis{grid-template-columns:repeat(2,1fr)}.td-grid{grid-template-columns:1fr}}
+  @media(max-width:560px){.td-kpis{grid-template-columns:1fr}.td-kpi-v{font-size:24px}.td-greet{font-size:21px}}
 </style>
 </head>
 
@@ -1375,6 +1424,9 @@
 
 <!-- Main Tab Navigation -->
 <div class="main-tabs">
+  <button class="main-tab" id="grpTodayBtn" onclick="switchGroup('today')">
+    📅 النهارده
+  </button>
   <button class="main-tab" id="grpSummaryBtn" onclick="switchGroup('summary')">
     📊 ملخص المشروع
   </button>
@@ -1390,6 +1442,21 @@
 </div>
 <div class="sub-tabs" id="subTabs"></div>
 
+
+<!-- TAB: TODAY -->
+<div class="tab-panel" id="tabToday">
+<div class="main" style="padding-top:24px">
+  <div class="td-hero">
+    <div>
+      <div class="td-greet" id="tdGreet"></div>
+      <div class="td-date" id="tdDate"></div>
+    </div>
+    <div class="td-alerts" id="tdAlerts"></div>
+  </div>
+  <div class="td-kpis" id="tdKpis"></div>
+  <div class="td-grid" id="tdLists"></div>
+</div>
+</div>
 
 <!-- TAB: PROJECT SUMMARY -->
 <div class="tab-panel" id="tabSummary">
@@ -3293,13 +3360,14 @@ function getSalesRaw() {
 }
 
 var TAB_GROUPS={
+  today:{btn:'grpTodayBtn',subs:[['today','']]},
   cost:{btn:'grpCostBtn',subs:[['certs','📑 مستخلصات التكاليف'],['cost','💳 مدفوعات']]},
   rev:{btn:'grpRevBtn',subs:[['sales','📈 المبيعات'],['coll','💳 التحصيلات'],['viewComp','🔭 مقارنة المبيعات']]},
   summary:{btn:'grpSummaryBtn',subs:[['summary','']]},
   data:{btn:'grpDataBtn',subs:[['data','']]}
 };
-var TAB_TO_GROUP={certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
-document.addEventListener('DOMContentLoaded',function(){ switchTab('certs'); });
+var TAB_TO_GROUP={today:'today',certs:'cost',cost:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
+document.addEventListener('DOMContentLoaded',function(){ switchTab('today'); });
 function switchGroup(g){ switchTab(TAB_GROUPS[g].subs[0][0]); }
 function renderTabNav(tab){
   var g=TAB_TO_GROUP[tab]||'cost';
@@ -3311,7 +3379,7 @@ function renderTabNav(tab){
   bar.innerHTML=subs.map(function(s){ return '<button class="sub-tab'+(s[0]===tab?' active':'')+'" onclick="switchTab(\''+s[0]+'\')">'+s[1]+'</button>'; }).join('');
 }
 function switchTab(tab) {
-  ['tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
+  ['tabToday','tabSummary','tabCost','tabCerts','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.classList.remove('active');
   });
   ['tabSummaryBtn','tabCostBtn','tabCertsBtn','tabSalesBtn','tabCollBtn','tabDataBtn','tabViewCompBtn'].forEach(function(id){
@@ -3321,6 +3389,7 @@ function switchTab(tab) {
   var btn=document.getElementById('tab'+tab.charAt(0).toUpperCase()+tab.slice(1)+'Btn');
   if(panel) panel.classList.add('active');
   renderTabNav(tab);
+  if(tab==='today') initTodayTab();
   if(tab==='certs') initCertsTab();
   if(tab==='sales') initSalesTab();
   if(tab==='coll')  initCollTab();
@@ -4923,6 +4992,99 @@ function renderSummaryTab() {
     '\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b: ' + new Date().toLocaleString('ar-EG');
 }
 // ======================== END SUMMARY MODULE ========================
+
+// ======================== TODAY MODULE ========================
+function tdEsc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function tdISO(d){ var y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate(); return y+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
+function tdAddDays(iso,n){ var p=iso.split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); d.setDate(d.getDate()+n); return tdISO(d); }
+function tdDiff(a,b){ var x=a.split('-'),y=b.split('-'); return Math.round((new Date(+y[0],+y[1]-1,+y[2])-new Date(+x[0],+x[1]-1,+x[2]))/86400000); }
+function tdMoney(n){ n=Math.abs(n)>=0?n:0; var a=Math.abs(n), sg=n<0?'-':''; if(a>=1e6) return sg+(a/1e6).toFixed(2)+'<small>مليون</small>'; if(a>=1e3) return sg+(a/1e3).toFixed(1)+'<small>ألف</small>'; return sg+Math.round(a).toLocaleString('en-US'); }
+function tdMoneyTxt(n){ var a=Math.abs(n), sg=n<0?'-':''; if(a>=1e6) return sg+(a/1e6).toFixed(2)+' م'; if(a>=1e3) return sg+(a/1e3).toFixed(1)+' ألف'; return sg+Math.round(a).toLocaleString('en-US'); }
+function tdInst(p){ return String(p.type||'').indexOf('\u0642\u0633\u0637')>=0; }
+function tdData(){
+  var today=tdISO(new Date()), d30=tdAddDays(today,30), dm30=tdAddDays(today,-30);
+  var pays=window.PAYMENT_RECORDS||[], emb=window.EMBEDDED_DATA||{}, recs=emb.records||[];
+  var overdue=[], upcoming=[], coll30=0, collN=0, exp30=0, expN=0;
+  pays.forEach(function(p){
+    var d=p.date||'', cd=p.collect_date||p.date||'';
+    if(p.is_ok){ if(cd>=dm30 && cd<=today){ coll30+=p.amount||0; collN++; } return; }
+    if(!tdInst(p) || !d) return;
+    if(d<=today) overdue.push(p);
+    else if(d<=d30){ upcoming.push(p); exp30+=p.amount||0; expN++; }
+  });
+  var out30=0, outN=0;
+  recs.forEach(function(r){ var d=r['\u0627\u0644\u062a\u0627\u0631\u064a\u062e_str']||''; if(d>today && d<=d30){ out30+=r['\u0627\u0644\u0642\u064a\u0645\u0629']||0; outN++; } });
+  var ents=(window.MKH&&MKH.entities)||[], certs=[], c30=0, c30n=0, neg=0;
+  ents.forEach(function(e){
+    if((e.due||0)<-1000) neg++;
+    (e.certs||[]).forEach(function(c){ if(!c.d) return; certs.push({party:e.party,n:c.n,d:c.d,w:(c.cw!=null?c.cw:(c.w||0))});
+      if(c.d>=dm30 && c.d<=today){ c30+=c.cw!=null?c.cw:(c.w||0); c30n++; } }); });
+  certs.sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:0; });
+  var tot=(window.MKH&&MKH.meta&&MKH.meta.totals)||{};
+  var topDue=ents.filter(function(e){return (e.due||0)>0;}).sort(function(a,b){return b.due-a.due;}).slice(0,8);
+  overdue.sort(function(a,b){ return (a.date<b.date)?-1:1; });
+  upcoming.sort(function(a,b){ return (a.date<b.date)?-1:1; });
+  return {today:today,overdue:overdue,upcoming:upcoming,coll30:coll30,collN:collN,exp30:exp30,expN:expN,out30:out30,outN:outN,
+          certs:certs,c30:c30,c30n:c30n,neg:neg,tot:tot,topDue:topDue,issues:(window.MKH&&MKH.issues||[]).length,entN:ents.length};
+}
+function tdSig(){
+  var e=window.EMBEDDED_DATA, m=window.MKH;
+  return [(window.PAYMENT_RECORDS||[]).length, e&&e.records?e.records.length:-1, m&&m.entities?m.entities.length:-1, m&&m.meta&&m.meta.totals?m.meta.totals.due:0, tdISO(new Date())].join('|');
+}
+var TD_SIG='';
+function initTodayTab(){ TD_SIG=tdSig(); renderTodayTab(); }
+function renderTodayTab(){
+  var D=tdData(), now=new Date(), h=now.getHours();
+  var g=h<5?'سهران لحد دلوقتي 🌙':h<12?'صباح الخير ☀️':h<17?'نهارك سعيد 🌤️':h<21?'مساء الخير 🌆':'مساء النور 🌙';
+  document.getElementById('tdGreet').textContent=g;
+  document.getElementById('tdDate').textContent=now.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  // alerts
+  var al=[];
+  if(D.overdue.length) al.push('<button class="td-chip red" onclick="switchTab(\'coll\')">⚠️ '+D.overdue.length+' قسط متأخر</button>');
+  if(D.neg) al.push('<button class="td-chip amber" onclick="switchTab(\'certs\')">📉 '+D.neg+' مورد برصيد سالب</button>');
+  if(D.issues) al.push('<button class="td-chip blue" onclick="switchTab(\'certs\')">🚩 '+D.issues+' ملاحظة على المستخلصات</button>');
+  document.getElementById('tdAlerts').innerHTML=al.join('');
+  // kpis
+  var K=[
+    {c:'#ef4444',ic:'🧾',lb:'المستحق للموردين',v:tdMoney(D.tot.due||0),s:'+ تأمين محتجز '+tdMoneyTxt(D.tot.retention||0),go:'certs'},
+    {c:'#10b981',ic:'✅',lb:'المحصّل آخر 30 يوم',v:tdMoney(D.coll30),s:D.collN+' دفعة',go:'coll'},
+    {c:D.overdue.length?'#ef4444':'#10b981',ic:'⚠️',lb:'أقساط متأخرة',v:tdMoney(D.overdue.reduce(function(a,p){return a+(p.amount||0);},0)),s:D.overdue.length+' قسط',go:'coll'},
+    {c:'#5b8def',ic:'📥',lb:'تحصيلات متوقعة 30 يوم',v:tdMoney(D.exp30),s:D.expN+' قسط',go:'coll'},
+    {c:'#f59e0b',ic:'📤',lb:'مدفوعات مجدولة 30 يوم',v:tdMoney(D.out30),s:D.outN+' دفعة',go:'cost'},
+    {c:'#8b5cf6',ic:'📑',lb:'مستخلصات آخر 30 يوم',v:tdMoney(D.c30),s:D.c30n+' مستخلص',go:'certs'}
+  ];
+  document.getElementById('tdKpis').innerHTML=K.map(function(k){
+    return '<div class="td-kpi" style="--c:'+k.c+'" onclick="switchTab(\''+k.go+'\')"><div class="td-kpi-top"><div class="td-kpi-ic">'+k.ic+'</div><div class="td-kpi-lb">'+k.lb+'</div></div><div class="td-kpi-v">'+k.v+'</div><div class="td-kpi-s">'+k.s+'</div></div>';
+  }).join('');
+  // lists
+  function card(title,cnt,go,rows,empty){
+    return '<div class="td-card"><div class="td-card-h"><div class="td-card-t">'+title+(cnt!=null?'<em>'+cnt+'</em>':'')+'</div><button class="td-more" onclick="switchTab(\''+go+'\')">عرض الكل ←</button></div>'+
+      (rows.length?'<table class="td-list"><tbody>'+rows.join('')+'</tbody></table>':'<div class="td-empty">'+empty+'</div>')+'</div>';
+  }
+  var ov=D.overdue.slice().sort(function(a,b){return (b.amount||0)-(a.amount||0);}).slice(0,8).map(function(p){
+    var dl=tdDiff(p.date,D.today);
+    return '<tr class="go" onclick="switchTab(\'coll\')"><td class="nm">'+tdEsc(p.client||'-')+'</td><td class="m">'+tdEsc(p.unit_code||'')+'</td><td><span class="td-tag red">'+dl+' يوم</span></td><td class="n">'+tdMoneyTxt(p.amount||0)+'</td></tr>';
+  });
+  var up=D.upcoming.slice(0,8).map(function(p){
+    var dl=tdDiff(D.today,p.date);
+    return '<tr class="go" onclick="switchTab(\'coll\')"><td class="nm">'+tdEsc(p.client||'-')+'</td><td class="m">'+tdEsc(p.unit_code||'')+'</td><td><span class="td-tag '+(dl<=7?'amber':'green')+'">'+(dl===0?'النهارده':'بعد '+dl+' يوم')+'</span></td><td class="n">'+tdMoneyTxt(p.amount||0)+'</td></tr>';
+  });
+  var ct=D.certs.slice(0,8).map(function(c){
+    return '<tr class="go" onclick="switchTab(\'certs\')"><td class="nm">'+tdEsc(c.party||'-')+'</td><td class="m">مستخلص '+c.n+'</td><td class="m">'+tdEsc(c.d)+'</td><td class="n">'+tdMoneyTxt(c.w)+'</td></tr>';
+  });
+  var td=D.topDue.map(function(e){
+    return '<tr class="go" onclick="switchTab(\'certs\')"><td class="nm">'+tdEsc(e.party||'-')+'</td><td class="m">'+tdEsc(e.work||e.cat||'')+'</td><td class="n">'+tdMoneyTxt(e.due||0)+'</td></tr>';
+  });
+  document.getElementById('tdLists').innerHTML=
+    card('🔴 أقساط متأخرة',D.overdue.length+' قسط','coll',ov,'مفيش أقساط متأخرة 👌')+
+    card('🟢 أقساط قادمة',D.upcoming.length+' خلال 30 يوم','coll',up,'مفيش أقساط خلال 30 يوم')+
+    card('📑 آخر المستخلصات',null,'certs',ct,'مفيش مستخلصات')+
+    card('💼 أكبر أرصدة الموردين',null,'certs',td,'مفيش أرصدة');
+}
+setInterval(function(){ var p=document.getElementById('tabToday'); if(!p||!p.classList.contains('active')) return; var s=tdSig(); if(s!==TD_SIG){ TD_SIG=s; try{ renderTodayTab(); }catch(e){} } },1500);
+// ======================== END TODAY MODULE ========================
+
+
 
 
 function printDetail() {
