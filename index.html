@@ -1241,6 +1241,107 @@
   body.light-theme ::-webkit-scrollbar-track { background:transparent; }
   body.light-theme .mkh-modal-box, body.light-theme .rev-modal-box { background:#fff; border:1px solid #e6eaf2; box-shadow:0 30px 70px -20px rgba(16,24,40,.35); }
   body.light-theme .unsaved-badge { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+
+  /* ═══════════ UI POLISH v2 — تناسق الخطوط والألوان والأزرار ═══════════ */
+  :root {
+    --bg:#070b14; --surface:#0d1424; --card:#111a2e; --border:rgba(148,163,184,.16);
+    --accent:#5b8def; --accent2:#2dd4a3; --accent3:#fbbf24; --accent4:#f87171; --accent5:#9b8cff;
+    --text:#eef2fa; --muted:#8c9bb6; --dim:#b0bcd0;
+    --ring:0 0 0 3px rgba(91,141,239,.30);
+    --grad:linear-gradient(135deg,#5b8def 0%,#8b6cf6 100%);
+  }
+  body.light-theme { --ring:0 0 0 3px rgba(37,99,235,.20); --grad:linear-gradient(135deg,#2563eb 0%,#7c3aed 100%); }
+  html { scroll-behavior:smooth; }
+  body { font-family:'Cairo',system-ui,sans-serif; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; font-variant-numeric:tabular-nums; }
+  body:not(.light-theme) {
+    background:
+      radial-gradient(1100px 520px at 100% -140px, rgba(91,141,239,.13), transparent 70%),
+      radial-gradient(900px 460px at 0% -80px, rgba(139,108,246,.10), transparent 70%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  ::selection { background:rgba(91,141,239,.35); }
+  * { scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.35) transparent; }
+  ::-webkit-scrollbar { width:9px; height:9px; }
+  ::-webkit-scrollbar-thumb { background:rgba(148,163,184,.32); border-radius:9px; border:2px solid transparent; background-clip:content-box; }
+  ::-webkit-scrollbar-thumb:hover { background:rgba(148,163,184,.55); background-clip:content-box; border:2px solid transparent; }
+
+  /* الهيدر والتبويبات */
+  body:not(.light-theme) .header { background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,27,75,.88) 55%,rgba(15,23,42,.92)); }
+  .header-logo .logo-text h1, .logo-text h1 { background:linear-gradient(90deg,#9db9ff,#c7b8ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; font-weight:900; letter-spacing:.2px; }
+  body.light-theme .header-logo .logo-text h1, body.light-theme .logo-text h1 { background:var(--grad); -webkit-background-clip:text; background-clip:text; }
+  .logo-icon { box-shadow:0 8px 22px -8px rgba(91,141,239,.7); border-radius:13px; }
+  body:not(.light-theme) .main-tabs { background:rgba(13,20,36,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); }
+  .main-tab { font-size:14px; font-weight:800; letter-spacing:0; border-radius:10px 10px 0 0; position:relative; }
+  .main-tab:hover { background:rgba(148,163,184,.07); }
+  .main-tab.active { color:var(--text); background:linear-gradient(to top,rgba(91,141,239,.16),transparent 85%); border-bottom-color:var(--accent); box-shadow:0 8px 20px -14px var(--accent); }
+  body.light-theme .main-tab.active { background:linear-gradient(to top,rgba(37,99,235,.10),transparent 85%); color:var(--accent); }
+  .sub-tab, .data-sub-tab { min-height:38px; display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:0 18px; font-size:13px; font-weight:800; border:1px solid var(--border); background:rgba(148,163,184,.06); color:var(--dim); margin:0; transition:.18s; }
+  .data-sub-tab { border-bottom:1px solid var(--border); margin:8px 0 8px 6px; }
+  .sub-tab:hover, .data-sub-tab:hover { color:var(--text); border-color:rgba(91,141,239,.55); background:rgba(91,141,239,.10); }
+  .sub-tab.active, .data-sub-tab.active { color:#fff; background:var(--grad); border-color:transparent; box-shadow:0 8px 20px -10px rgba(91,141,239,.8); }
+  body.light-theme .sub-tab, body.light-theme .data-sub-tab { background:#fff; color:#475569; }
+  body.light-theme .sub-tab.active, body.light-theme .data-sub-tab.active { background:var(--grad); color:#fff; }
+  .mkh-subtab { font-size:13px; font-weight:800; letter-spacing:0; }
+  .mkh-subtab.active { color:var(--text); border-bottom:2px solid var(--accent); box-shadow:0 10px 18px -16px var(--accent); }
+
+  /* الأزرار — مقاس موحّد */
+  .mkh-btn, .data-btn, .filter-btn {
+    min-height:38px; padding:0 16px !important; font-size:13px !important; font-weight:800; font-family:'Cairo',sans-serif;
+    border-radius:10px !important; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    line-height:1; white-space:nowrap; letter-spacing:0; cursor:pointer; transition:transform .15s, background .15s, border-color .15s, box-shadow .15s, color .15s;
+  }
+  .mkh-btn, .data-btn, .data-btn.secondary, .filter-btn.reset { background:rgba(148,163,184,.07); border:1px solid var(--border); color:var(--dim); }
+  body.light-theme .mkh-btn, body.light-theme .data-btn, body.light-theme .filter-btn.reset { background:#fff; }
+  .mkh-btn:hover, .data-btn:hover, .data-btn.secondary:hover, .filter-btn.reset:hover { border-color:var(--accent); color:var(--text); background:rgba(91,141,239,.12); transform:translateY(-1px); }
+  .data-btn.primary, .filter-btn:not(.reset) { background:var(--grad); border:1px solid transparent; color:#fff; box-shadow:0 8px 20px -10px rgba(91,141,239,.85); }
+  .data-btn.primary:hover, .filter-btn:not(.reset):hover { background:var(--grad); color:#fff; filter:brightness(1.08); box-shadow:0 10px 24px -10px rgba(91,141,239,.95); }
+  .data-btn.success { background:linear-gradient(135deg,#10b981,#06b6d4); border:1px solid transparent; color:#fff; box-shadow:0 8px 20px -10px rgba(16,185,129,.8); }
+  .data-btn.success:hover { background:linear-gradient(135deg,#10b981,#06b6d4); color:#fff; filter:brightness(1.08); }
+  .data-btn.danger { background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.38); color:#fca5a5; box-shadow:none; }
+  .data-btn.danger:hover { background:rgba(248,113,113,.22); border-color:#f87171; color:#fff; }
+  body.light-theme .data-btn.danger { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
+  .mkh-btn:disabled, .data-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+  .mkh-btn:focus-visible, .data-btn:focus-visible, .filter-btn:focus-visible, .sub-tab:focus-visible, .main-tab:focus-visible { outline:none; box-shadow:var(--ring); }
+  .row-actions .data-btn, td .data-btn, td .mkh-btn { min-height:28px; padding:0 10px !important; font-size:12px !important; border-radius:8px !important; }
+  .data-btn.danger.row-del, .row-actions .data-btn.danger { min-width:30px; }
+  #themeToggleBtn { min-height:40px; min-width:40px; border-radius:12px; border:1px solid var(--border); background:rgba(148,163,184,.08); transition:.15s; }
+  #themeToggleBtn:hover { border-color:var(--accent); background:rgba(91,141,239,.14); }
+
+  /* الحقول — ارتفاع واحد */
+  .filter-select, .filter-input, .data-search { min-height:40px; border-radius:10px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:600; transition:border-color .15s, box-shadow .15s, background .15s; }
+  body:not(.light-theme) .filter-select, body:not(.light-theme) .filter-input, body:not(.light-theme) .data-search { background:rgba(148,163,184,.06); border:1px solid var(--border); color:var(--text); }
+  .filter-select:hover, .filter-input:hover, .data-search:hover { border-color:rgba(91,141,239,.5); }
+  .filter-select:focus, .filter-input:focus, .data-search:focus { outline:none; border-color:var(--accent); box-shadow:var(--ring); }
+  .filter-label { font-size:12px; font-weight:800; color:var(--dim); letter-spacing:0; }
+  .filters-bar { border-radius:16px; }
+  body:not(.light-theme) .filters-bar { background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01)); border:1px solid var(--border); box-shadow:0 12px 30px -20px rgba(0,0,0,.7); }
+
+  /* الكروت */
+  .chart-card, .kpi-card, .s-kpi-card, .table-section, .file-card { border-radius:16px; transition:transform .2s, box-shadow .2s, border-color .2s; }
+  body:not(.light-theme) .chart-card, body:not(.light-theme) .kpi-card, body:not(.light-theme) .s-kpi-card, body:not(.light-theme) .table-section, body:not(.light-theme) .file-card {
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 42%),var(--card);
+    border:1px solid var(--border);
+    box-shadow:0 14px 34px -22px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .kpi-card:hover, .s-kpi-card:hover, .chart-card:hover { border-color:rgba(91,141,239,.38); }
+  .chart-title { font-size:15px; font-weight:900; letter-spacing:0; color:var(--text); }
+  .chart-sub { font-size:12px; font-weight:600; color:var(--muted); line-height:1.7; }
+  .kpi-value { font-weight:900; letter-spacing:-.2px; font-variant-numeric:tabular-nums; }
+  .kpi-label { font-size:12px; font-weight:800; color:var(--dim); }
+  .kpi-sub { font-size:11.5px; color:var(--muted); }
+
+  /* الجداول */
+  .table-wrap table { border-collapse:separate; border-spacing:0; width:100%; }
+  .table-wrap th { font-size:12px; font-weight:800; color:var(--dim); letter-spacing:0; padding:12px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  body:not(.light-theme) .table-wrap th { background:#0f1730; }
+  .table-wrap td { font-size:13px; padding:11px 14px; border-bottom:1px solid rgba(148,163,184,.08); font-variant-numeric:tabular-nums; }
+  body:not(.light-theme) .table-wrap tbody tr:nth-child(even) td { background:rgba(148,163,184,.03); }
+  .table-wrap tbody tr:hover td { background:rgba(91,141,239,.09); }
+  .table-title { font-size:15px; font-weight:900; }
+  .table-count { font-size:12px; font-weight:700; color:var(--muted); }
+  .badge { font-weight:800; border-radius:999px; }
+
 </style>
 </head>
 
@@ -5274,10 +5375,12 @@ document.addEventListener("DOMContentLoaded", function() {
   var L = {'#1e293b':'rgba(100,116,139,.16)','#f1f5f9':'#1e293b','#94a3b8':'#64748b','#e2e8f0':'#334155',
            '#0b0f1a':'#ffffff','#111827':'#ffffff','#1a2234':'#ffffff','#0f172a':'#ffffff','#334155':'#ffffff'};
   // الأصل بيتخزن على الرسمة نفسها بمسار الخاصية (Chart.js بيعيد بناء كائنات scales كل تحديث)
+  var D = {'#64748b':'#93a3bd','#94a3b8':'#b6c1d4','#1e293b':'rgba(148,163,184,.11)'};
   function fix(val, path, light, st) {
     if (typeof val !== 'string') return val;
-    if (light) { var cur = val.toLowerCase(); if (!(path in st) && L[cur] !== undefined) { st[path] = val; return L[cur]; } return val; }
-    return (path in st) ? (function(){ var o = st[path]; delete st[path]; return o; })() : val;
+    var orig = (path in st) ? st[path] : val, m = (light ? L : D)[String(orig).toLowerCase()];
+    if (m !== undefined) { st[path] = orig; return m; }
+    delete st[path]; return orig;
   }
   function walk(o, path, light, st, depth) {
     if (!o || typeof o !== 'object' || depth > 8) return;
