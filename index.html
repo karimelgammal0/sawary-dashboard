@@ -2661,7 +2661,7 @@ async function handleSalesUpload(event) {
         building:   String(rec['\u0631\u0642\u0645 \u0627\u0644\u0645\u0628\u0646\u0649']||'').trim(),
         model:      String(rec['\u0646\u0645\u0648\u0630\u062c']||'').trim(),
         client:     String(rec['\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u064a\u0644']||'').trim(),
-        client_id:  String(rec['\u0639\u0645\u064a\u0644 \u0631\u0642\u0645 ']||'').trim(),
+        client_id:  String(rec['\u0639\u0645\u064a\u0644 \u0631\u0642\u0645']||rec['\u0639\u0645\u064a\u0644 \u0631\u0642\u0645 ']||'').trim(),
         area:       xlNum(rec['\u0627\u062c\u0645\u0627\u0644\u064a \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0648\u062d\u062f']),
         price_per_m:xlNum(rec['\u0633\u0639\u0631 \u0627\u0644\u0645\u062a\u0631']),
         unit_price: up,  maintenance: mt,  total_due: up + mt,
@@ -3941,7 +3941,7 @@ function collRenderKPIs() {
   // Build client_id set from filtered units
   var filteredClientIds = new Set(d.map(function(r){ return String(r.client_id||'').trim(); }).filter(Boolean));
   var allClientIds = new Set((window.COLLECTIONS_DATA||[]).map(function(r){return String(r.client_id||'').trim();}));
-  var useAllClients = (filteredClientIds.size === 0 || filteredClientIds.size === allClientIds.size);
+  var useAllClients = (d.length === (window.COLLECTIONS_DATA||[]).length);
 
   // Base filter: client_id match + unit-type (شقق/جراجات)
   // NOT affected by payType
