@@ -2076,7 +2076,6 @@
       <div style="font-size:20px;font-weight:700;color:var(--text)">🔭 مقارنة المبيعات — Club vs Plaza</div>
       <div style="font-size:13px;color:var(--muted);margin-top:4px">تحليل مقارن شامل بين وحدات الـ Club View ووحدات الـ Plaza View</div>
     </div>
-    <div id="vcDebugBar" style="font-size:11px;color:#f59e0b;background:#1a2234;padding:6px 12px;border-radius:8px;border:1px solid #f59e0b33;max-width:300px;text-align:right"></div>
   </div>
 
   <!-- Filters: 2 per row -->
@@ -5363,8 +5362,6 @@ function initViewComp() {
   var salesOk  = !!(window.SALES_DATA);
   var unitsCnt = (window.SALES_DATA&&window.SALES_DATA.units||[]).length;
   var garCnt   = (window.SALES_DATA&&window.SALES_DATA.garages||[]).length;
-  var dbg = document.getElementById('vcDebugBar');
-  if (dbg) dbg.textContent = 'SALES='+salesOk+' units='+unitsCnt+' garages='+garCnt;
   if (!salesOk || (unitsCnt===0 && garCnt===0)) {
     if (kg) kg.innerHTML = '<div style="grid-column:span 3;text-align:center;padding:40px;color:var(--muted)">📂 يرجى رفع ملف المبيعات أولاً</div>';
     return;
@@ -5436,8 +5433,6 @@ function renderViewComp() {
 
   VC_FILTERED = filtered;
   vcPage = 1;
-  var dbg2 = document.getElementById('vcDebugBar');
-  if (dbg2) dbg2.textContent += ' | filtered='+filtered.length+' club='+club.length+' plaza='+plaza.length;
 
   try { renderVcKPIs(club, plaza, filtered); } catch(e){
     console.error('KPIs error:', e);
