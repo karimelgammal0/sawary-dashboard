@@ -2491,10 +2491,10 @@ function initDashboard(data) {
 // ── Shared Excel reader ──
 async function readExcelSheet(file, sheetName, headerRow) {
   const buffer = await file.arrayBuffer();
-  const wb = XLSX.read(buffer, {type:'array', cellDates:true});
+  const wb = XLSX.read(buffer, {type:'array', cellDates:false});
   const ws = wb.Sheets[sheetName || wb.SheetNames[0]];
   if (!ws) throw new Error('Sheet not found: ' + sheetName);
-  return XLSX.utils.sheet_to_json(ws, {header:1, raw:false, dateNF:'yyyy-mm-dd'});
+  return XLSX.utils.sheet_to_json(ws, {header:1, raw:true});
 }
 
 function parseDate(v) {
@@ -2594,7 +2594,7 @@ async function handleSalesUpload(event) {
   showLoading(true);
   try {
     const buffer = await file.arrayBuffer();
-    const wb = XLSX.read(buffer, {type:'array', cellDates:true});
+    const wb = XLSX.read(buffer, {type:'array', cellDates:false});
 
     function xlDate(v) {
       if (!v && v !== 0) return '';
@@ -2764,6 +2764,7 @@ async function handleSalesUpload(event) {
     switchTab('sales');
     showLoading(false);
     renderSettingsCards();
+    try{ REV_SRC='file'; revPushAsk(['units','garages']); }catch(e3){}
     showToast('\u2705 \u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a: ' + units.length + ' \u0634\u0642\u0629 + ' + garages.length + ' \u062c\u0631\u0627\u062c');
   } catch(e) {
     showLoading(false);
@@ -2813,6 +2814,7 @@ async function handleCollectionsUpload(event) {
     initCollTab();
     switchTab('coll');
     showLoading(false);
+    try{ REV_SRC='file'; revPushAsk(['pay']); }catch(e3){}
     showToast('\u2705 \u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062a\u062d\u0635\u064a\u0644\u0627\u062a ('+records.length+' \u0635\u0641)');
   } catch(e) { showLoading(false); alert('\u062e\u0637\u0623: ' + e.message); }
   event.target.value = '';
@@ -7504,6 +7506,70 @@ async function mkhUploadZip(ev){
     mkhSetStatus('❌ '+(e&&e.message?e.message:e),'embedded');
   }finally{ if(btn) btn.disabled=false; }
 }
+/* ===== المبيعات والتحصيلات: جداول Supabase (sales_units / sales_garages / pay_records) ===== */
+var REV_SRC='', REV_UPD=null, REV_COLS={
+  units:['unit_code','building','model','client','client_id','area','price_per_m','unit_price','maintenance','total_due','booking_val','installment_years','is_cash','contract_date','year','month','status','source','view','down_payment_pct','delivery_date'],
+  garages:['building','unit_code','type','client','date','year','month','total_price','maintenance','status','source','model','area','price_per_m'],
+  pay:['unit_code','garage_code','year','type','date','amount','client','pay_method','bank','pay_status','collect_date','delay_days','penalty','is_ok'] };
+var REV_DATES={units:['contract_date','delivery_date'],garages:['date'],pay:['date','collect_date']};
+function revLink(units,garages){
+  var by={}; garages.forEach(function(g){ (by[g.client]||(by[g.client]=[])).push(g); });
+  units.forEach(function(u){ var l=(by[u.client]||[]).filter(function(g){ return g.status===u.status; });
+    u.linked_garages=l; u.garage_price=l.reduce(function(a,g){ return a+(g.total_price||0); },0);
+    u.garage_maint=l.reduce(function(a,g){ return a+(g.maintenance||0); },0); u.has_garage=l.length>0; }); }
+function revApply(d){
+  var U=d.units||[], G=d.garages||[], P=d.payments||[];
+  revLink(U,G); window.SALES_DATA={units:U,garages:G}; window.COLLECTIONS_DATA=U; window.PAYMENT_RECORDS=P;
+  try{ initSalesTab(); }catch(e){} try{ initCollTab(); }catch(e){}
+  var vc=document.getElementById('tabViewComp'); if(vc&&vc.classList.contains('active')) setTimeout(initViewComp,100);
+  revRenderStatus(); }
+function revRows(kind,list){
+  var cols=REV_COLS[kind], dt=REV_DATES[kind];
+  return list.map(function(x,i){ var o={seq:i+1};
+    cols.forEach(function(c){ var v=x[c]; if(dt.indexOf(c)>=0){ v=(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))?v:null; }
+      else if(v===''||v===undefined||(typeof v==='number'&&!isFinite(v))) v=null; o[c]=v; });
+    return o; }); }
+function revFix(list,kind){
+  var NUM=/^(area|price_per_m|unit_price|maintenance|total_due|booking_val|installment_years|down_payment_pct|total_price|amount|delay_days|penalty|year|month)$/, BOOL=/^(is_cash|is_ok)$/;
+  return list.map(function(r){ var o={}; Object.keys(r).forEach(function(k){ if(k==='seq') return; var v=r[k];
+    if(v===null||v===undefined) v=NUM.test(k)?0:(BOOL.test(k)?false:''); else if(NUM.test(k)) v=Number(v); o[k]=v; });
+    if(kind==='garages') o.id=o.unit_code; return o; }); }
+function revRemoteLoad(){
+  return Promise.all([mkhSbAll('sales_units?select=*&order=seq.asc'),mkhSbAll('sales_garages?select=*&order=seq.asc'),mkhSbAll('pay_records?select=*&order=seq.asc'),
+    mkhSb('rev_meta?select=kind,updated').then(function(r){ return r.json(); })]).then(function(x){
+    if(!x[0].length&&!x[2].length) throw {st:'empty'};
+    REV_UPD=JSON.stringify(x[3].sort(function(a,b){ return a.kind<b.kind?-1:1; }));
+    return {units:revFix(x[0],'units'),garages:revFix(x[1],'garages'),payments:revFix(x[2],'pay')}; }); }
+async function revReload(manual){
+  var d=null, src='supabase';
+  try{ d=await revRemoteLoad(); }
+  catch(e){ try{ var r=await fetch('rev_data.json?t='+Date.now()); if(!r.ok) throw 0; d=await r.json(); src='file'; }catch(e2){ d=null; } }
+  if(!d) return false;
+  REV_SRC=src; revApply(d); return true; }
+function revRenderStatus(){
+  var c=document.getElementById('settingsFileCards'); if(!c) return;
+  var el=document.getElementById('revStatus'); if(!el){ el=document.createElement('div'); el.id='revStatus'; el.style.cssText='margin-top:12px;padding:12px 16px;border:1px solid var(--border);border-radius:12px;font-size:12px;color:var(--muted);line-height:1.9'; c.parentNode.insertBefore(el,c.nextSibling); }
+  var n=function(x){ return (x||0).toLocaleString('ar-EG'); };
+  el.innerHTML=(REV_SRC==='supabase'?'☁️ المبيعات والتحصيلات محمّلة من Supabase':(REV_SRC==='file'?'📄 محمّلة من rev_data.json — Supabase لسه فاضي، اضغط «رفع المبيعات والتحصيلات للسيرفر»':'—'))+' — '+n(window.SALES_DATA.units.length)+' شقة • '+n(window.SALES_DATA.garages.length)+' جراج • '+n(window.PAYMENT_RECORDS.length)+' دفعة'
+   +'<br><button class="data-btn" style="font-size:12px;padding:6px 12px;margin-top:6px" onclick="revSeedBtn()">⬆️ رفع المبيعات والتحصيلات للسيرفر (أول مرة)</button> <span id="revMsg"></span>'; }
+async function revPush(kind,list){
+  var pw=mkhPw(); if(!MKHL.edit||!pw) throw new Error('فعّل وضع التعديل وادخل الباسورد الأول');
+  var rows=revRows(kind,list), B=400, tbl=kind;
+  for(var i=0;i<Math.max(rows.length,1);i+=B){
+    var m=document.getElementById('revMsg'); if(m) m.textContent='⏳ '+kind+' '+Math.min(i+B,rows.length)+' / '+rows.length;
+    await mkhSb('rpc/save_rev',{method:'POST',body:JSON.stringify({p_pw:pw,p_kind:kind,p_rows:rows.slice(i,i+B),p_wipe:i===0})}); }
+  return rows.length; }
+function revPushAsk(kinds){
+  var go=function(){ (async function(){ try{ var out=[]; for(var i=0;i<kinds.length;i++){ var k=kinds[i], L=k==='units'?SALES_DATA.units:(k==='garages'?SALES_DATA.garages:PAYMENT_RECORDS); out.push(k+': '+await revPush(k,L)); }
+      REV_SRC='supabase'; REV_UPD=null; revRenderStatus(); var m=document.getElementById('revMsg'); if(m) m.textContent='✅ اتحفظ على Supabase ('+out.join(' • ')+')'; if(typeof showToast==='function') showToast('✅ اتحفظت المبيعات/التحصيلات على Supabase');
+    }catch(e){ revRenderStatus(); var m=document.getElementById('revMsg'); if(m) m.innerHTML='<span style="color:#ef4444">❌ '+mkhEsc(mkhCertErr(e))+'</span>'; } })(); };
+  if(MKHL.edit&&mkhPw()) go(); else mkhEditToggle(go); }
+function revSeedBtn(){
+  if(!confirm('هيرفع المبيعات والتحصيلات الحالية (rev_data.json) على جداول Supabase ويكتب فوق اللي هناك. متأكد؟')) return;
+  fetch('rev_data.json?t='+Date.now()).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){ REV_SRC='file'; revApply(d); revPushAsk(['units','garages','pay']); })
+  .catch(function(){ var m=document.getElementById('revMsg'); if(m) m.textContent='❌ تعذّر قراءة rev_data.json'; }); }
+revReload(false);
+
 mkhReloadRemote(false);
 /* ---- تحديث تلقائي لأي حد بيتفرج: أي تعديل (تصنيف أو مستخلصات) بيظهر لوحده من غير Refresh ---- */
 var MKH_POLL_MS=30000, MKH_POLL_BUSY=false;
@@ -7514,6 +7580,7 @@ function mkhAutoPoll(){
     var chg=r.n>0||(r.updated&&r.updated!==MKHL._cfgUpd);
     if(r.updated) MKHL._cfgUpd=r.updated;
     if(chg){ mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT); mkhAfterRemote(); }
+    mkhSb('rev_meta?select=kind,updated').then(function(x){ return x.json(); }).then(function(a){ var k=JSON.stringify(a.sort(function(p,q){ return p.kind<q.kind?-1:1; })); if(REV_UPD==null){ REV_UPD=k; return; } if(k!==REV_UPD) return revReload(false); }).catch(function(){});
     return mkhSb('cert_meta?select=updated&id=eq.1').then(function(x){ return x.json(); }).then(function(a){
       var u=a[0]&&a[0].updated; if(u==null) return;
       if(MKH_REMOTE_UPD==null){ MKH_REMOTE_UPD=u; return; }
