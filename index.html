@@ -1170,6 +1170,77 @@
   body.light-theme .file-card-status.loaded { background:#d1fae5; color:#047857; }
   body.light-theme .file-card-title, body.light-theme .file-card-name { color:#0f172a; }
   body.light-theme .mkh-badge { color:#fff; }
+
+  /* ═══════════ PREMIUM LIGHT THEME ═══════════ */
+  body.light-theme {
+    --bg:#f4f6fb; --surface:#ffffff; --card:#ffffff; --border:#e6eaf2;
+    --text:#0b1220; --muted:#64748b; --dim:#475569; --accent:#2563eb; --accent5:#7c3aed;
+    --glow:rgba(37,99,235,.08);
+    --sh1:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.04);
+    --sh2:0 1px 2px rgba(16,24,40,.04), 0 12px 28px -14px rgba(16,24,40,.14);
+    background:
+      radial-gradient(900px 420px at 85% -80px, rgba(37,99,235,.07), transparent 70%),
+      radial-gradient(700px 360px at 5% -60px, rgba(124,58,237,.05), transparent 70%),
+      #f4f6fb;
+    background-attachment: fixed;
+  }
+  body.light-theme .header {
+    background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid #e6eaf2; box-shadow: 0 8px 24px -16px rgba(16,24,40,.18);
+  }
+  body.light-theme .header::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px;
+    background:linear-gradient(90deg, transparent, #2563eb 30%, #7c3aed 70%, transparent); opacity:.55; pointer-events:none; }
+  body.light-theme .logo-icon { box-shadow: 0 6px 16px -4px rgba(79,70,229,.45); }
+  body.light-theme .logo-text h1 { letter-spacing:.2px; }
+  body.light-theme .main-tabs { background: rgba(255,255,255,.9); border-bottom: 1px solid #e6eaf2; box-shadow: 0 6px 18px -16px rgba(16,24,40,.25); }
+  body.light-theme .main-tab { color:#64748b; border-radius:10px 10px 0 0; }
+  body.light-theme .main-tab:not(.active):hover { color:#0b1220; background:#f4f6fb; }
+  body.light-theme .main-tab.active { background:transparent; color:#2563eb; border-bottom-color:#2563eb; }
+  body.light-theme .sub-tabs { background: rgba(244,246,251,.88); border-bottom:1px solid #e6eaf2; }
+  body.light-theme .sub-tab { background:#fff; color:#475569; border-color:#e1e6ef; box-shadow:var(--sh1); transition:all .15s; }
+  body.light-theme .sub-tab:hover { color:#0b1220; border-color:#c9d2e0; transform:translateY(-1px); }
+  body.light-theme .sub-tab.active { background:linear-gradient(135deg,#2563eb,#4f46e5); color:#fff; border-color:transparent; box-shadow:0 8px 18px -8px rgba(37,99,235,.6); }
+  body.light-theme .kpi-card, body.light-theme .chart-card, body.light-theme .s-kpi-card {
+    background:#fff; border:1px solid #e9edf4; border-radius:18px; box-shadow:var(--sh2);
+  }
+  body.light-theme .kpi-card:hover { box-shadow:0 2px 4px rgba(16,24,40,.05), 0 18px 36px -16px rgba(16,24,40,.22); }
+  body.light-theme .chart-title { color:#0b1220; }
+  body.light-theme .chart-sub { color:#64748b; }
+  body.light-theme .filter-select, body.light-theme .data-search, body.light-theme input[type=date], body.light-theme input[type=text], body.light-theme input[type=number], body.light-theme input[type=search], body.light-theme select {
+    background:#fff; color:#0b1220; border:1px solid #dfe5ee; border-radius:10px; box-shadow:var(--sh1); transition:border-color .15s, box-shadow .15s;
+  }
+  body.light-theme .filter-select:focus, body.light-theme .data-search:focus, body.light-theme input:focus, body.light-theme select:focus {
+    outline:none; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.14);
+  }
+  body.light-theme .sales-status-btn { background:#fff; color:#475569; border-color:#e1e6ef; box-shadow:var(--sh1); }
+  body.light-theme .sales-status-btn.active { background:linear-gradient(135deg,#2563eb,#4f46e5); color:#fff; border-color:transparent; box-shadow:0 8px 18px -8px rgba(37,99,235,.6); }
+  body.light-theme .table-wrap { background:#fff; border:1px solid #e9edf4; border-radius:16px; box-shadow:var(--sh2); overflow:hidden; }
+  body.light-theme .table-wrap table thead tr, body.light-theme thead tr { background:#f7f9fc; }
+  body.light-theme thead th, body.light-theme .table-wrap table th { color:#64748b; font-weight:700; border-bottom:1px solid #e6eaf2; letter-spacing:.2px; }
+  body.light-theme tbody tr { border-bottom:1px solid #eef1f6; transition:background .12s; }
+  body.light-theme .table-wrap table tbody tr:hover, body.light-theme tbody tr:hover { background:#f6f9ff; }
+  body.light-theme td, body.light-theme .table-wrap table td { color:#1e293b; }
+  body.light-theme .editable-table { background:#fff; }
+  body.light-theme .editable-table thead th { background:#f7f9fc; position:sticky; top:0; z-index:2; }
+  body.light-theme .cell-input, body.light-theme .cell-select { background:transparent; border:1px solid transparent; color:#0b1220; box-shadow:none; border-radius:8px; }
+  body.light-theme .cell-input:hover, body.light-theme .cell-select:hover { background:#f4f7fc; border-color:#e1e6ef; }
+  body.light-theme .cell-input:focus { background:#fff; }
+  body.light-theme .cell-input[readonly] { color:#334155; }
+  body.light-theme .data-btn { box-shadow:var(--sh1); border:1px solid #e1e6ef; background:#fff; color:#0b1220; }
+  body.light-theme .data-btn.primary { background:linear-gradient(135deg,#2563eb,#4f46e5); color:#fff; border-color:transparent; box-shadow:0 8px 18px -8px rgba(37,99,235,.6); }
+  body.light-theme .data-btn.success { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:transparent; }
+  body.light-theme .data-btn.danger { background:#fff1f2; color:#e11d48; border-color:#ffd5db; box-shadow:none; }
+  body.light-theme .data-btn.danger:hover { background:#e11d48; color:#fff; }
+  body.light-theme .data-sub-tabs { background:transparent; border-bottom:1px solid #e6eaf2; }
+  body.light-theme .data-sub-tab { color:#64748b; }
+  body.light-theme .data-sub-tab.active { color:#2563eb; border-bottom-color:#2563eb; }
+  body.light-theme .upload-btn { box-shadow:0 8px 18px -8px rgba(37,99,235,.55); }
+  body.light-theme #themeToggleBtn { background:#fff; border:1px solid #e1e6ef; box-shadow:var(--sh1); border-radius:10px; }
+  body.light-theme ::-webkit-scrollbar { width:10px; height:10px; }
+  body.light-theme ::-webkit-scrollbar-thumb { background:#cfd7e4; border-radius:8px; border:2px solid #f4f6fb; }
+  body.light-theme ::-webkit-scrollbar-track { background:transparent; }
+  body.light-theme .mkh-modal-box, body.light-theme .rev-modal-box { background:#fff; border:1px solid #e6eaf2; box-shadow:0 30px 70px -20px rgba(16,24,40,.35); }
+  body.light-theme .unsaved-badge { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
 </style>
 </head>
 
@@ -4516,7 +4587,7 @@ function dsRender(sub) {
           'onfocus="dsNumFocus(this)" onblur="dsNumBlur(this)" '+
           'onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value.replace(/,/g,\'\'))"></td>';
       }
-      return '<td><input class="cell-input" type="'+(col.type==='date'?'date':'text')+'" '+(locked?'readonly ':'')+
+      return '<td><input class="cell-input" type="text" '+(col.type==='date'?'placeholder="YYYY-MM-DD" maxlength="10" dir="ltr" ':'')+(locked?'readonly ':'')+
         'value="'+String(val).replace(/"/g,'&quot;')+'" '+
         'style="min-width:'+col.width+'" '+
         'onchange="dsEdit(\''+sub+'\','+idx+',\''+col.key+'\',this.value)"></td>';
@@ -4545,6 +4616,7 @@ function dsEdit(sub, idx, key, val) {
   var data = dsGetData(sub);
   if (!data[idx]) return;
   var col = (sub==='units'?DS_UNITS_COLS:sub==='garages'?DS_GARAGES_COLS:DS_COSTS_COLS).find(function(c){return c.key===key;});
+  if (col && col.type==='date' && val && !/^\d{4}-\d{2}-\d{2}$/.test(String(val).trim())) { dsSaveMsg('\u26a0\ufe0f \u0627\u0643\u062a\u0628 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0628\u0635\u064a\u063a\u0629 YYYY-MM-DD'); dsRender(sub); return; }
   data[idx][key] = (col&&col.type==='number') ? (parseFloat(val)||0) : val;
   // Auto-update derived fields for units
   if (sub==='units') {
@@ -5402,8 +5474,51 @@ document.addEventListener("DOMContentLoaded", function() {
     document.body.classList.add('light-theme');
     var btn = document.getElementById('themeToggleBtn');
     if (btn) btn.textContent = '☀️';
+    setTimeout(function(){ window.chartsRetheme&&window.chartsRetheme(); },600);
   }
 });
+
+
+// ── Chart.js: ألوان الرسوم حسب الثيم (الألوان الغامقة المكتوبة في الكود تتحول تلقائي في الوضع النهاري) ──
+(function(){
+  var L = {'#1e293b':'rgba(100,116,139,.16)','#f1f5f9':'#1e293b','#94a3b8':'#64748b','#e2e8f0':'#334155',
+           '#0b0f1a':'#ffffff','#111827':'#ffffff','#1a2234':'#ffffff','#0f172a':'#ffffff','#334155':'#ffffff'};
+  // الأصل بيتخزن على الرسمة نفسها بمسار الخاصية (Chart.js بيعيد بناء كائنات scales كل تحديث)
+  function fix(val, path, light, st) {
+    if (typeof val !== 'string') return val;
+    if (light) { var cur = val.toLowerCase(); if (!(path in st) && L[cur] !== undefined) { st[path] = val; return L[cur]; } return val; }
+    return (path in st) ? (function(){ var o = st[path]; delete st[path]; return o; })() : val;
+  }
+  function walk(o, path, light, st, depth) {
+    if (!o || typeof o !== 'object' || depth > 8) return;
+    Object.keys(o).forEach(function(k){
+      if (k === 'data' || k.charAt(0) === '_') return;
+      var v = o[k], pp = path + '.' + k;
+      if ((k === 'color' || k === 'borderColor') && typeof v === 'string') o[k] = fix(v, pp, light, st);
+      else if (v && typeof v === 'object' && !(typeof Node !== 'undefined' && v instanceof Node)) walk(v, pp, light, st, depth + 1);
+    });
+  }
+  if (window.Chart && Chart.register) Chart.register({
+    id:'themeColors',
+    beforeUpdate:function(c){
+      var light = document.body.classList.contains('light-theme');
+      var st = c._thm || (c._thm = {});
+      try {
+        walk(c.config.options, 'o', light, st, 0);
+        (c.config.data.datasets || []).forEach(function(d, i){
+          var v = d.borderColor, pp = 'd' + i + '.borderColor';
+          if (typeof v === 'string') d.borderColor = fix(v, pp, light, st);
+          else if (Array.isArray(v)) {
+            var key = pp + '_arr';
+            if (light && !(key in st)) { st[key] = v.slice(); d.borderColor = v.map(function(x){ return (typeof x === 'string' && L[x.toLowerCase()] !== undefined) ? L[x.toLowerCase()] : x; }); }
+            else if (!light && (key in st)) { d.borderColor = st[key]; delete st[key]; }
+          }
+        });
+      } catch(e) {}
+    }
+  });
+  window.chartsRetheme = function(){ try{ Object.keys(Chart.instances).forEach(function(id){ Chart.instances[id].update('none'); }); }catch(e){} };
+})();
 
 function toggleTheme() {
   var isLight = document.body.classList.toggle('light-theme');
@@ -5411,6 +5526,7 @@ function toggleTheme() {
   btn.textContent = isLight ? '☀️' : '🌙';
   localStorage.setItem('sawari_theme', isLight ? 'light' : 'dark');
   try{ if(typeof mkhCostChartsRender==='function'&&MKH_INIT) mkhCostChartsRender(); }catch(e){}
+  window.chartsRetheme();
 }
 </script>
 
