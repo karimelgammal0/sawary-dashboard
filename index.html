@@ -1783,6 +1783,11 @@
         <div class="table-title">📋 سجل المبيعات</div>
         <div class="table-count" id="salesTableCount">-</div>
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="mkh-btn mkh-edit-btn" onclick="mkhEditToggle()">🔒 تعديل</button>
+        <button class="mkh-btn mkh-editonly" onclick="revEditOpen(null,'units')">➕ شقة</button>
+        <button class="mkh-btn mkh-editonly" onclick="revEditOpen(null,'garages')">➕ جراج</button>
+      </div>
       <input type="text" class="table-search" id="salesSearch" placeholder="🔍 بحث بالعميل / الكود / المبنى..." oninput="onSalesSearch()">
     </div>
     <div class="table-wrap">
@@ -3799,8 +3804,8 @@ function renderSalesTable() {
 
   document.getElementById('salesTableCount').textContent = `${total} وحدة — إجمالي: ${sFmtFull(sumVal)} ج.م`;
 
-  document.getElementById('salesTableBody').innerHTML = rows.map(r=>`
-    <tr>
+  window._salesRows=rows; document.getElementById('salesTableBody').innerHTML = rows.map((r,ri)=>`
+    <tr ${MKHL&&MKHL.edit?`onclick="revEditOpen(${ri})" style="cursor:pointer" title="اضغط للتعديل"`:''}>
       <td>${r.date||''}</td>
       <td><span class="unit-table-badge badge-${r.source}">${r.source||''}</span></td>
       <td style="font-weight:700;color:var(--text)">${r.building||''}</td>
@@ -6547,6 +6552,7 @@ function mkhEditUI(){
   var tl=document.getElementById('mkhTools'); if(tl) tl.classList.toggle('mkh-locked',!MKHL.edit);
   document.body.classList.toggle('mkh-is-locked',!MKHL.edit);
   if(MKH_INIT&&(mkhCurView==='log'||mkhCurView==='cost')) mkhLogRenderPage();
+  try{ renderSalesTable(); }catch(e){}
   mkhLogSyncChip(); }
 function mkhEditLock(){ MKHL.edit=false; try{ sessionStorage.removeItem('mkh_pw'); }catch(e){} mkhEditUI(); }
 function mkhEditToggle(cb){
@@ -7514,13 +7520,14 @@ function revLink(units,garages){
     u.garage_maint=l.reduce(function(a,g){ return a+(g.maintenance||0); },0); u.has_garage=l.length>0; }); }
 function revApply(d){
   var U=d.units||[], G=d.garages||[], P=d.payments||[];
+  [U,G].forEach(function(a){ a.forEach(function(x,i){ if(!x._seq) x._seq=i+1; }); });
   revLink(U,G); window.SALES_DATA={units:U,garages:G}; window.COLLECTIONS_DATA=U; window.PAYMENT_RECORDS=P;
   try{ initSalesTab(); }catch(e){} try{ initCollTab(); }catch(e){}
   var vc=document.getElementById('tabViewComp'); if(vc&&vc.classList.contains('active')) setTimeout(initViewComp,100);
   revRenderStatus(); }
 function revRows(kind,list){
   var cols=REV_COLS[kind], dt=REV_DATES[kind];
-  return list.map(function(x,i){ var o={seq:i+1};
+  return list.map(function(x,i){ x._seq=i+1; var o={seq:i+1};
     cols.forEach(function(c){ var v=x[c]; if(dt.indexOf(c)>=0){ v=(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))?v:null; }
       else if(v===''||v===undefined||(typeof v==='number'&&!isFinite(v))) v=null; o[c]=v; });
     return o; }); }
@@ -7528,7 +7535,7 @@ function revFix(list,kind){
   var NUM=/^(area|price_per_m|unit_price|maintenance|total_due|booking_val|installment_years|down_payment_pct|total_price|amount|delay_days|penalty|year|month)$/, BOOL=/^(is_cash|is_ok)$/;
   return list.map(function(r){ var o={}; Object.keys(r).forEach(function(k){ if(k==='seq') return; var v=r[k];
     if(v===null||v===undefined) v=NUM.test(k)?0:(BOOL.test(k)?false:''); else if(NUM.test(k)) v=Number(v); o[k]=v; });
-    if(kind==='garages') o.id=o.unit_code; return o; }); }
+    if(kind==='garages') o.id=o.unit_code; o._seq=r.seq; return o; }); }
 function revRemoteLoad(){
   return Promise.all([mkhSbAll('sales_units?select=*&order=seq.asc'),mkhSbAll('sales_garages?select=*&order=seq.asc'),mkhSbAll('pay_records?select=*&order=seq.asc'),
     mkhSb('rev_meta?select=kind,updated').then(function(r){ return r.json(); })]).then(function(x){
@@ -7563,6 +7570,62 @@ function revSeedBtn(){
   if(!confirm('هيرفع المبيعات والتحصيلات الحالية (rev_data.json) على جداول Supabase ويكتب فوق اللي هناك. متأكد؟')) return;
   fetch('rev_data.json?t='+Date.now()).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){ REV_SRC='file'; revApply(d); revPushAsk(['units','garages','pay']); })
   .catch(function(){ var m=document.getElementById('revMsg'); if(m) m.textContent='❌ تعذّر قراءة rev_data.json'; }); }
+/* ---- تعديل المبيعات (شقق/جراجات) مباشرة من الداشبورد وحفظها صف صف على Supabase ---- */
+var REV_FIELDS={
+  units:[['client','اسم العميل','t'],['client_id','رقم العميل','t'],['building','المبنى','t'],['unit_code','كود الوحدة','t'],['model','النموذج','t'],['view','الفيو','t'],['status','الحالة','s'],
+    ['area','المساحة','n'],['price_per_m','سعر المتر','n'],['unit_price','سعر الوحدة','n'],['maintenance','الصيانة','n'],['booking_val','قيمة الحجز','n'],['installment_years','سنوات التقسيط (0 = كاش)','n'],['down_payment_pct','نسبة المقدم','n'],
+    ['contract_date','تاريخ التعاقد','d'],['delivery_date','تاريخ التسليم','d']],
+  garages:[['client','اسم العميل','t'],['building','المبنى','t'],['unit_code','كود الجراج','t'],['type','النوع','t'],['status','الحالة','s'],
+    ['total_price','سعر الجراج','n'],['maintenance','الصيانة','n'],['date','تاريخ التعاقد','d']] };
+var REV_EDIT={obj:null,kind:'units',isNew:false};
+function revEnsureModal(){
+  if(document.getElementById('revEditModal')) return;
+  var d=document.createElement('div'); d.className='mkh-modal'; d.id='revEditModal';
+  d.onclick=function(e){ if(e.target===d) revEditClose(); };
+  d.innerHTML='<div class="mkh-modal-box" style="width:min(720px,100%)"><div class="mkh-modal-head"><div id="revEditTitle" style="font-size:17px;font-weight:900"></div><button class="mkh-btn" onclick="revEditClose()">✕ إغلاق</button></div><div class="mkh-modal-body"><div id="revEditForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div><div id="revEditMsg" style="margin-top:12px;font-size:12px"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="mkh-btn" style="border-color:#10b981;color:#10b981" onclick="revEditSave()">💾 حفظ</button><button class="mkh-btn" id="revEditDel" style="border-color:#ef4444;color:#ef4444" onclick="revEditDelete()">🗑️ حذف</button></div></div></div>';
+  document.body.appendChild(d); }
+function revEditOpen(ri,kind){
+  if(!MKHL.edit) return; revEnsureModal();
+  var o=null; if(ri!==null&&ri!==undefined){ o=window._salesRows[ri]; kind=o.source==='جراجات'?'garages':'units'; }
+  REV_EDIT={obj:o,kind:kind,isNew:!o};
+  var F=REV_FIELDS[kind], h='';
+  F.forEach(function(f){ var v=o?o[f[0]]:(f[2]==='n'?0:(f[0]==='status'?'SOLD':'')), id='revF_'+f[0];
+    var inp=f[2]==='s'?'<select id="'+id+'" class="filter-select">'+['SOLD','OUTED','EXCHANGE','BLANC'].map(function(x){ return '<option'+(x===v?' selected':'')+'>'+x+'</option>'; }).join('')+(['SOLD','OUTED','EXCHANGE','BLANC'].indexOf(v)<0&&v?'<option selected>'+mkhEsc(v)+'</option>':'')+'</select>'
+      :'<input id="'+id+'" class="filter-select" style="cursor:text" '+(f[2]==='n'?'type="number" step="any"':(f[2]==='d'?'type="date"':'type="text"'))+' value="'+mkhEsc(v==null?'':v)+'">';
+    h+='<div class="filter-group"><label class="filter-label">'+f[1]+'</label>'+inp+'</div>'; });
+  document.getElementById('revEditForm').innerHTML=h; document.getElementById('revEditMsg').textContent='';
+  document.getElementById('revEditTitle').textContent=(o?'✏️ تعديل ':'➕ إضافة ')+(kind==='garages'?'جراج':'شقة')+(o?' — '+(o.unit_code||''):'');
+  document.getElementById('revEditDel').style.display=o?'':'none';
+  document.getElementById('revEditModal').classList.add('open'); }
+function revEditClose(){ var m=document.getElementById('revEditModal'); if(m) m.classList.remove('open'); }
+function revEditCollect(){
+  var kind=REV_EDIT.kind, o=Object.assign({},REV_EDIT.obj||{}); delete o.linked_garages; delete o.garage_price; delete o.garage_maint; delete o.has_garage;
+  REV_FIELDS[kind].forEach(function(f){ var v=document.getElementById('revF_'+f[0]).value; o[f[0]]=f[2]==='n'?(parseFloat(v)||0):(f[2]==='d'?v:String(v).trim()); });
+  var dk=kind==='garages'?'date':'contract_date', d=o[dk]; o.year=d?parseInt(d.slice(0,4),10):0; o.month=d?parseInt(d.slice(5,7),10):0;
+  if(kind==='units'){ o.total_due=(o.unit_price||0)+(o.maintenance||0); o.is_cash=(o.installment_years===0)&&!!o.is_cash||(REV_EDIT.isNew&&o.installment_years===0);
+    o.source='شقق'; if(!o.view) o.view=''; } else { o.source='جراجات'; o.model=o.type; o.id=o.unit_code; o.area=o.area||0; o.price_per_m=o.price_per_m||0; }
+  return o; }
+async function revEditPersist(kind,obj,del){
+  var pw=mkhPw(); if(!MKHL.edit||!pw) throw new Error('فعّل وضع التعديل وادخل الباسورد الأول');
+  var sq=obj._seq, row=revRows(kind,[obj])[0]; row.seq=sq; obj._seq=sq;
+  await mkhSb('rpc/save_rev_row',{method:'POST',body:JSON.stringify({p_pw:pw,p_kind:kind,p_seq:sq,p_row:row,p_delete:!!del})}); }
+function revAfterEdit(){
+  var sd=window.SALES_DATA; revLink(sd.units,sd.garages); window.COLLECTIONS_DATA=sd.units;
+  try{ initSalesTab(); }catch(e){} try{ initCollTab(); }catch(e){}
+  var vc=document.getElementById('tabViewComp'); if(vc&&vc.classList.contains('active')) setTimeout(initViewComp,100); revRenderStatus(); }
+async function revEditSave(){
+  var msg=document.getElementById('revEditMsg'), kind=REV_EDIT.kind, sd=window.SALES_DATA, list=sd[kind], isNew=REV_EDIT.isNew, old=REV_EDIT.obj;
+  var o=revEditCollect(); if(!o.unit_code){ msg.innerHTML='<span style="color:#ef4444">اكتب كود الوحدة/الجراج</span>'; return; }
+  if(isNew) o._seq=list.reduce(function(a,x){ return Math.max(a,x._seq||0); },0)+1;
+  msg.textContent='⏳ جاري الحفظ...';
+  try{ await revEditPersist(kind,o,false); }catch(e){ msg.innerHTML='<span style="color:#ef4444">❌ '+mkhEsc(mkhCertErr(e))+'</span>'; return; }
+  if(isNew) list.push(o); else list[list.indexOf(old)]=o;
+  revAfterEdit(); revEditClose(); if(typeof showToast==='function') showToast('✅ اتحفظ التعديل على Supabase'); }
+async function revEditDelete(){
+  var o=REV_EDIT.obj; if(!o||!confirm('تحذف '+(REV_EDIT.kind==='garages'?'الجراج ':'الشقة ')+(o.unit_code||'')+' نهائيًا؟')) return;
+  var msg=document.getElementById('revEditMsg'); msg.textContent='⏳ جاري الحذف...';
+  try{ await revEditPersist(REV_EDIT.kind,o,true); }catch(e){ msg.innerHTML='<span style="color:#ef4444">❌ '+mkhEsc(mkhCertErr(e))+'</span>'; return; }
+  var list=window.SALES_DATA[REV_EDIT.kind]; list.splice(list.indexOf(o),1); revAfterEdit(); revEditClose(); if(typeof showToast==='function') showToast('🗑️ اتحذف'); }
 revReload(false);
 
 mkhReloadRemote(false);

@@ -70,3 +70,30 @@ end $$;
 
 revoke all on function public.save_rev(text, text, jsonb, boolean) from public;
 grant execute on function public.save_rev(text, text, jsonb, boolean) to anon;
+
+-- تعديل/إضافة/حذف صف واحد (بيستخدمه تعديل المبيعات من الداشبورد). p_kind: units | garages
+create or replace function public.save_rev_row(p_pw text, p_kind text, p_seq int, p_row jsonb, p_delete boolean default false)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_pw is distinct from '2000' then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_kind = 'units' then
+    delete from public.sales_units where seq = p_seq;
+    if not p_delete then
+      insert into public.sales_units select * from jsonb_populate_recordset(null::public.sales_units, jsonb_build_array(p_row));
+    end if;
+  elsif p_kind = 'garages' then
+    delete from public.sales_garages where seq = p_seq;
+    if not p_delete then
+      insert into public.sales_garages select * from jsonb_populate_recordset(null::public.sales_garages, jsonb_build_array(p_row));
+    end if;
+  else
+    raise exception 'bad kind';
+  end if;
+  insert into public.rev_meta (kind, updated) values (p_kind, (extract(epoch from clock_timestamp()) * 1000)::bigint)
+  on conflict (kind) do update set updated = excluded.updated;
+end $$;
+
+revoke all on function public.save_rev_row(text, text, int, jsonb, boolean) from public;
+grant execute on function public.save_rev_row(text, text, int, jsonb, boolean) to anon;
