@@ -1617,13 +1617,9 @@
       </select>
     </div>
     <div class="filter-group">
-      <label class="filter-label">نوع المصروف</label>
+      <label class="filter-label">المصروف</label>
       <select class="filter-select" id="filterType" onchange="applyFilters()">
         <option value="">الكل</option>
-        <option>مقاول</option>
-        <option>مورد</option>
-        <option>مصروف</option>
-        <option>خزينه</option>
       </select>
     </div>
     <div class="filter-group">
@@ -1664,8 +1660,8 @@
   <!-- Charts Row 2: Type Bar + Vendor Bar -->
   <div class="charts-grid">
     <div class="chart-card">
-      <div class="chart-title">🏷️ توزيع نوع المصروف</div>
-      <div class="chart-sub">مقاول / مورد / مصروف / خزينة</div>
+      <div class="chart-title">🏷️ توزيع المصروف</div>
+      <div class="chart-sub">أكبر 15 بند مصروف</div>
       <div class="chart-canvas-wrap" style="height:260px">
         <canvas id="typeChart"></canvas>
       </div>
@@ -1719,7 +1715,6 @@
             <th onclick="sortTable('مركز تكلفة 2')">مركز تكلفة 2 ↕</th>
             <th onclick="sortTable('المصروف')">المصروف ↕</th>
             <th onclick="sortTable('المورد/المقاول')">المورد/المقاول ↕</th>
-            <th onclick="sortTable('نوع المصروف')">النوع ↕</th>
             <th onclick="sortTable('الشركة')">الشركة ↕</th>
             <th onclick="sortTable('القيمة')">القيمة ↕</th>
           </tr>
@@ -2443,8 +2438,7 @@
     <div class="detail-search-bar">
       <input class="detail-search-input" id="detailSearchInput" placeholder="🔍 بحث في اسم المورد / المقاول / المصروف..." oninput="detailOnSearch()">
       <select class="detail-filter-select" id="detailFilterType" onchange="renderDetailTable()">
-        <option value="">كل الأنواع</option>
-        <option>مقاول</option><option>مورد</option><option>مصروف</option><option>خزينه</option>
+        <option value="">كل المصروفات</option>
       </select>
       <select class="detail-filter-select" id="detailFilterYear" onchange="renderDetailTable()">
         <option value="">كل السنوات</option>
@@ -2495,7 +2489,6 @@
             <tr>
               <th onclick="detailSort('التاريخ_str')">التاريخ ↕</th>
               <th onclick="detailSort('المورد/المقاول')">المورد / المقاول ↕</th>
-              <th onclick="detailSort('نوع المصروف')">النوع ↕</th>
               <th onclick="detailSort('المصروف')">البيان ↕</th>
               <th onclick="detailSort('الشركة')">الشركة ↕</th>
               <th onclick="detailSort('البنك المصروف منه')">البنك ↕</th>
@@ -2568,9 +2561,16 @@ function showUploadHint() {
   document.getElementById('lastUpdate').textContent = '';
 }
 
+// صفحة المدفوعات (التحليل) = المصروفات فقط؛ المقاولين والموردين تكلفتهم من المستخلصات.
+// كل الصفوف بتفضل في EMBEDDED_DATA (إدارة البيانات والحفظ).
+function costViewSet(data) {
+  ALL_DATA = (data.records || []).filter(r => r['نوع المصروف'] === 'مصروف');
+  SUMMARY = computeSummary(ALL_DATA);
+  SUMMARY.records = ALL_DATA;
+}
+
 function initDashboard(data) {
-  ALL_DATA = data.records || [];
-  SUMMARY = data;
+  costViewSet(data);
   // Preserve original embedded data for restore functionality
   if (!window._ORIGINAL_EMBEDDED) window._ORIGINAL_EMBEDDED = data;
 
@@ -3002,7 +3002,19 @@ function onC1FilterChange() {
   applyFilters();
 }
 
+// قايمة «المصروف» حسب مركز 1 و2 المختارين
+function fillItemFilter() {
+  const c1 = document.getElementById('filterC1').value;
+  const c2 = document.getElementById('filterC2').value;
+  const sel = document.getElementById('filterType'), cur = sel.value;
+  const items = [...new Set(ALL_DATA.filter(r => (!c1 || r['مركز تكلفة 1'] === c1) && (!c2 || r['مركز تكلفة 2'] === c2))
+    .map(r => r['المصروف']).filter(Boolean))].sort((a,b) => a.localeCompare(b,'ar'));
+  sel.innerHTML = '<option value="">الكل</option>' + items.map(v => `<option>${v}</option>`).join('');
+  sel.value = items.includes(cur) ? cur : '';
+}
+
 function applyFilters() {
+  fillItemFilter();
   const c1 = document.getElementById('filterC1').value;
   const c2 = document.getElementById('filterC2').value;
   const typ = document.getElementById('filterType').value;
@@ -3013,7 +3025,7 @@ function applyFilters() {
   FILTERED = ALL_DATA.filter(r => {
     if (c1 && r['مركز تكلفة 1'] !== c1) return false;
     if (c2 && r['مركز تكلفة 2'] !== c2) return false;
-    if (typ && r['نوع المصروف'] !== typ) return false;
+    if (typ && r['المصروف'] !== typ) return false;
     if (yr && String(r['السنة']) !== yr) return false;
     if (df && r['التاريخ_str'] < df) return false;
     if (dt && r['التاريخ_str'] > dt) return false;
@@ -3209,10 +3221,10 @@ function renderTypeChart() {
   destroyChart('type');
   const byType = {};
   FILTERED.forEach(r => {
-    const t = r['نوع المصروف'] || 'غير محدد';
+    const t = r['المصروف'] || 'غير محدد';
     byType[t] = (byType[t]||0) + (r['القيمة']||0);
   });
-  const sorted = Object.entries(byType).sort((a,b)=>b[1]-a[1]);
+  const sorted = Object.entries(byType).sort((a,b)=>b[1]-a[1]).slice(0,15);
   const ctx = document.getElementById('typeChart').getContext('2d');
   charts['type'] = new Chart(ctx, {
     type: 'bar',
@@ -3371,11 +3383,10 @@ function renderTable() {
       <td>${r['مركز تكلفة 2'] || ''}</td>
       <td>${r['المصروف'] || ''}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${r['المورد/المقاول'] || ''}</td>
-      <td><span class="badge badge-${r['نوع المصروف']}">${r['نوع المصروف'] || ''}</span></td>
       <td>${r['الشركة'] || ''}</td>
       <td class="amount">${fmtFull(r['القيمة']||0)}</td>
     </tr>
-  `).join('') || '<tr><td colspan="8" class="no-data">لا توجد بيانات</td></tr>';
+  `).join('') || '<tr><td colspan="7" class="no-data">لا توجد بيانات</td></tr>';
 
   // Pagination
   const pag = document.getElementById('pagination');
@@ -4748,8 +4759,7 @@ function dsApplyChanges() {
   window.EMBEDDED_DATA.top_vendors=Object.entries(vendor_map).sort(function(a,b){return b[1]-a[1];}).slice(0,15);
 
   // Re-init all dashboards
-  ALL_DATA = records;
-  SUMMARY  = window.EMBEDDED_DATA;
+  costViewSet(window.EMBEDDED_DATA);
   populateFilters();
   applyFilters();
   renderC1Tabs();
@@ -4841,8 +4851,7 @@ function settingsClear(which) {
       // Restore original embedded costs data
       if (window._ORIGINAL_EMBEDDED) {
         window.EMBEDDED_DATA = window._ORIGINAL_EMBEDDED;
-        ALL_DATA = window.EMBEDDED_DATA.records || [];
-        SUMMARY  = window.EMBEDDED_DATA;
+        costViewSet(window.EMBEDDED_DATA);
         activeC1 = null;
         populateFilters();
         applyFilters();
@@ -5383,6 +5392,9 @@ function openDetail(c1, c2) {
   const fv = document.getElementById('detailFilterVendor');
   fv.innerHTML = '<option value="">كل الموردين</option>' + vendors.map(v=>`<option value="${v}">${v.length>40?v.substring(0,38)+'...':v}</option>`).join('');
 
+  const items = [...new Set(detailData.map(r=>r['المصروف']).filter(Boolean))].sort();
+  document.getElementById('detailFilterType').innerHTML = '<option value="">كل المصروفات</option>' + items.map(v=>`<option>${v}</option>`).join('');
+
   document.getElementById('detailSearchInput').value = '';
   document.getElementById('detailFilterType').value = '';
   document.getElementById('detailFilterYear').value = '';
@@ -5422,7 +5434,7 @@ function applyDetailFilters() {
   const vnd  = document.getElementById('detailFilterVendor').value;
 
   detailFiltered = detailData.filter(r => {
-    if (typ && r['نوع المصروف'] !== typ) return false;
+    if (typ && r['المصروف'] !== typ) return false;
     if (yr  && String(r['السنة']) !== yr) return false;
     if (vnd && r['المورد/المقاول'] !== vnd) return false;
     if (detailSearch && !Object.values(r).some(v=>String(v).toLowerCase().includes(detailSearch))) return false;
@@ -5441,7 +5453,7 @@ function renderDetailTable() {
   const vnd  = document.getElementById('detailFilterVendor').value;
 
   detailFiltered = detailData.filter(r => {
-    if (typ && r['نوع المصروف'] !== typ) return false;
+    if (typ && r['المصروف'] !== typ) return false;
     if (yr  && String(r['السنة']) !== yr) return false;
     if (vnd && r['المورد/المقاول'] !== vnd) return false;
     if (detailSearch && !Object.values(r).some(v=>String(v).toLowerCase().includes(detailSearch))) return false;
@@ -5465,14 +5477,13 @@ function renderDetailTable() {
     <tr>
       <td>${r['التاريخ_str']||''}</td>
       <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--text)">${r['المورد/المقاول']||''}</td>
-      <td><span class="badge badge-${r['نوع المصروف']}">${r['نوع المصروف']||''}</span></td>
       <td>${r['المصروف']||''}</td>
       <td>${r['الشركة']||''}</td>
       <td style="color:var(--muted)">${r['البنك المصروف منه']||''}</td>
       <td style="color:var(--muted);font-size:11px">${r['رقم الشيك']||''}</td>
       <td class="amount">${fmtFull(r['القيمة']||0)}</td>
     </tr>
-  `).join('') || '<tr><td colspan="8" class="no-data">لا توجد نتائج</td></tr>';
+  `).join('') || '<tr><td colspan="7" class="no-data">لا توجد نتائج</td></tr>';
 
   // Pagination
   const pag = document.getElementById('detailPagination');
@@ -8090,7 +8101,7 @@ function costRefresh(){
   var recs=((window.EMBEDDED_DATA||{}).records)||[];
   var sm=computeSummary(recs); sm.records=recs; window.EMBEDDED_DATA=sm;
   try{
-    if(typeof SUMMARY!=='undefined'&&SUMMARY&&ALL_DATA&&ALL_DATA.length){ ALL_DATA=recs; SUMMARY=sm; populateFilters(); applyFilters(); renderC1Tabs(); if(activeC1===null&&Object.keys(sm.by_c1||{}).length) activeC1=Object.keys(sm.by_c1)[0]; renderC1Tabs(); renderC2Grid(); }
+    if(typeof SUMMARY!=='undefined'&&SUMMARY&&ALL_DATA&&ALL_DATA.length){ costViewSet(sm); populateFilters(); applyFilters(); renderC1Tabs(); if(activeC1===null&&Object.keys(sm.by_c1||{}).length) activeC1=Object.keys(sm.by_c1)[0]; renderC1Tabs(); renderC2Grid(); }
     else { activeC1=null; initDashboard(sm); }
   }catch(e){}
 }
