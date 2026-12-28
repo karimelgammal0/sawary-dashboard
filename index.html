@@ -7173,7 +7173,14 @@ function mkhRenderEnt(){
 }
 
 /* ---- ملخص تكاليف صواري: بنود المستخلصات + سجلات المصروفات (نفس صفوف تبويب مصروفات).
-   دفعات المقاولين والموردين بره الجمع لأن تكلفتهم جاية من المستخلصات. ---- */
+   + الدفعات المباشرة: دفعات مقاولين وموردين اتسكنت على مركز تكلفة وملهمش مستخلصات.
+   باقي دفعات المقاولين والموردين بره الجمع لأن تكلفتهم جاية من المستخلصات. ---- */
+var SAW_SRC={c:{n:'مستخلصات اعمال',col:'rgba(59,130,246,.75)'},e:{n:'مصروفات',one:'مصروف',col:'rgba(245,158,11,.8)'},d:{n:'دفعات مباشرة',one:'دفعة مباشرة',col:'rgba(16,185,129,.8)'}};
+/* مباشرة = من جولات التسكين، مش متعلّمة «على مستخلصات جهة»، والمستفيد ملوش مستخلصات (لو اتضافله مستخلصات بعدين تخرج لوحدها) */
+function sawDirect(){
+  var P={}; MKH.entities.forEach(function(e){ P[mkhNormAr(mkhNoCo(e.party))]=1; });
+  return ((window.EMBEDDED_DATA||{}).records||[]).filter(function(r){
+    return r['دفعة التسكين']&&(r['نوع المصروف']==='مقاول'||r['نوع المصروف']==='مورد')&&String(r['طريقة التسكين']||'').indexOf('على مستخلصات')!==0&&!P[mkhNormAr(mkhNoCo(r['المورد/المقاول']))]; }); }
 var sawCurView='cat';
 function sawOn(){ var p=document.getElementById('tabSaw'); return !!(p&&p.classList.contains('active')); }
 function sawCanon(kind,names){ // توحيد فروق الإملاء مع أسماء التصنيف الحالية
@@ -7181,10 +7188,11 @@ function sawCanon(kind,names){ // توحيد فروق الإملاء مع أسم
   return function(v){ v=mkhSumNorm(v); if(!v) return 'غير محدد'; v=mkhRen(kind,v); return by[mkhNormAr(v)]||v; }; }
 function sawExpenses(){
   var H=mkhHier(), cc=sawCanon('cc',H.ccs), ty=sawCanon('type',H.types);
-  return ALL_DATA.map(function(r){
+  var row=function(src){ return function(r){
     var item=mkhSumNorm(r['المصروف']), an=mkhSumNorm(r['تحليل الاعمال']||r['تحليل الأعمال'])||item;
-    return {exp:true,cc:cc(r['مركز تكلفة 1']),type:ty(r['مركز تكلفة 2']),an:an,sub:item||an,
-      d:mkhSumNorm(r['المورد/المقاول'])||item,u:'',q:null,a:Number(r['القيمة'])||0,date:r['التاريخ_str']||''}; }); }
+    return {exp:true,src:src,cc:cc(r['مركز تكلفة 1']),type:ty(r['مركز تكلفة 2']),an:an,sub:item||an,
+      d:mkhSumNorm(r['المورد/المقاول'])||item,u:'',q:null,a:Number(r['القيمة'])||0,date:r['التاريخ_str']||''}; }; };
+  return ALL_DATA.map(row('e')).concat(sawDirect().map(row('d'))); }
 function sawLines(){
   mkhLinesBuild();
   return MKHL.lines.map(function(l){ var c=mkhClsOf(l);
@@ -7192,12 +7200,14 @@ function sawLines(){
 function sawKpiRender(){
   var el=document.getElementById('sawKpi'); if(!el) return;
   var hasC=MKHL.lines.length>0, hasE=!!window.EMBEDDED_DATA, sum=function(a){ return a.reduce(function(t,l){ return t+l.a; },0); };
-  var c=sum(MKHL.lines), e=sum(sawExpenses()), t=c+e;
+  var X=sawExpenses(), of=function(k){ return sum(X.filter(function(l){ return l.src===k; })); };
+  var c=sum(MKHL.lines), e=of('e'), d=of('d'), t=c+e+d;
   function card(col,ic,lb,ok,v,sub){ return '<div class="kpi-card" style="--kpi-color:'+col+';--kpi-glow:'+col+'1a"><div class="kpi-icon">'+ic+'</div><div class="kpi-label">'+lb+'</div><div class="kpi-value">'+(ok?mkhS(v):'—')+'</div><div class="kpi-sub">'+(ok?sub:'')+'</div></div>'; }
   function part(v){ return mkhN(v)+' ج.م'+(hasC&&hasE&&t?' — '+(v/t*100).toFixed(1)+'%':''); }
   el.innerHTML=card('#8b5cf6','🧮','إجمالي التكلفة',hasC&&hasE,t,mkhN(t)+' ج.م')+
     card('#3b82f6','📑','مستخلصات اعمال',hasC,c,part(c))+
-    card('#f59e0b','💳','مصروفات',hasE,e,part(e)); }
+    card('#f59e0b','💳','مصروفات',hasE,e,part(e))+
+    (hasC&&d?card('#10b981','💵','دفعات مباشرة',hasE,d,part(d)):''); }
 function sawView(v){
   sawCurView=v; mkhLinesBuild();
   ['cat','sum'].forEach(function(x){ document.getElementById('mkhV_'+x).style.display=(x===v?'':'none'); });
@@ -7211,16 +7221,17 @@ function mkhRenderCat(){
   var cv=document.getElementById('mkhCatChart'); if(!cv) return;
   if(mkhCatChart) mkhCatChart.destroy();
   var T={};
-  sawLines().forEach(function(l){ var t=T[l.type]||(T[l.type]={name:l.type,c:0,e:0}); if(l.exp) t.e+=l.a; else t.c+=l.a; });
-  var L=Object.keys(T).map(function(k){ return T[k]; }).sort(function(a,b){ return (b.c+b.e)-(a.c+a.e); });
+  sawLines().forEach(function(l){ var t=T[l.type]||(T[l.type]={name:l.type,c:0,e:0,d:0}); t[l.src||'c']+=l.a; });
+  var L=Object.keys(T).map(function(k){ return T[k]; }).sort(function(a,b){ return (b.c+b.e+b.d)-(a.c+a.e+a.d); });
   cv.parentNode.style.height=Math.max(420,L.length*24+70)+'px';
   mkhCatChart=new Chart(cv,{type:'bar',data:{labels:L.map(function(t){ return t.name; }),
-    datasets:[{label:'مستخلصات اعمال',data:L.map(function(t){ return t.c; }),backgroundColor:'rgba(59,130,246,.75)',borderRadius:5},
-      {label:'مصروفات',data:L.map(function(t){ return t.e; }),backgroundColor:'rgba(245,158,11,.8)',borderRadius:5}]},
+    datasets:sawSets(function(k){ return L.map(function(t){ return t[k]; }); },5)},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,interaction:{mode:'index',axis:'y',intersect:false},
       plugins:{legend:{display:true,rtl:true},tooltip:SAW_TIP},
       scales:{x:{stacked:true,ticks:{callback:function(v){return mkhS(v);}}},y:{stacked:true,ticks:{autoSkip:false,font:{size:11}}}}}});
 }
+function sawSets(get,rad){ return ['c','e','d'].map(function(k){ return {label:SAW_SRC[k].n,data:get(k),backgroundColor:SAW_SRC[k].col,borderRadius:rad,k:k}; })
+  .filter(function(x){ return x.k!=='d'||x.data.some(Boolean); }); }
 var SAW_TIP={rtl:true,textDirection:'rtl',filter:function(x){ return !!x.raw; },callbacks:{
   label:function(x){ return x.dataset.label+': '+mkhN(x.raw)+' ج.م'; },
   footer:function(a){ return a.length>1?'الإجمالي: '+mkhN(a.reduce(function(s,x){ return s+x.raw; },0))+' ج.م':''; }}};
@@ -7238,7 +7249,7 @@ function mkhSumBuild(){
     if(l.diff){ t.diff+=l.a; return; }
     var d=mkhSumNorm(l.d), u=mkhSumNorm(l.u);
     if(!d||d==='None'){ t.blank+=l.a; d='(بنود بدون اسم)'; }
-    var key=d+'\u0001'+u+(l.exp?'\u0001e':''), it=S.items[key]||(S.items[key]={d:d,u:u,a:0,q:0,qa:0,exp:!!l.exp});
+    var key=d+'\u0001'+u+(l.src?'\u0001'+l.src:''), it=S.items[key]||(S.items[key]={d:d,u:u,a:0,q:0,qa:0,src:l.src||''});
     it.a+=l.a; var q=Number(l.q);
     if(u&&isFinite(q)&&l.q!==null&&l.q!==''&&l.q!==undefined){ it.q+=q; it.qa+=l.a; }
   });
@@ -7260,7 +7271,7 @@ function mkhSumRenderRows(){
       var sk='s|'+t.name+'|'+S.name, sOpen=MKH_SUM_ALL||MKH_SUM_OPEN[sk]||(qs&&!smatch);
       var sa=S.a; if(qs&&!smatch) sa=IL.reduce(function(x,i){ return x+i.a; },0);
       out.push('<tr class="mkh-sum-s" style="background:rgba(59,130,246,.09);font-weight:800;cursor:pointer" onclick="mkhSumOpen(\''+encodeURIComponent(sk)+'\')"><td class="mkh-sum-n" title="'+mkhEsc(S.name+' ('+IL.length+' بند)')+'" style="padding-right:18px">'+(sOpen?'▾ ':'◂ ')+mkhEsc(S.name)+' <span style="color:var(--muted);font-weight:400">('+IL.length+' بند)</span></td>'+cells('',null,sa,0,0));
-      if(sOpen) IL.forEach(function(i){ out.push('<tr><td class="mkh-sum-n" title="'+mkhEsc(i.d)+'" style="padding-right:34px;color:var(--dim)">'+(i.exp?'<span style="color:var(--accent3);font-size:10.5px;font-weight:800">مصروف</span> ':'')+mkhEsc(i.d)+'</td>'+cells(i.u,i.u&&i.q?i.q:null,i.a,i.qa,0)); });
+      if(sOpen) IL.forEach(function(i){ out.push('<tr><td class="mkh-sum-n" title="'+mkhEsc(i.d)+'" style="padding-right:34px;color:var(--dim)">'+(i.src?'<span style="color:'+(i.src==='d'?'#10b981':'var(--accent3)')+';font-size:10.5px;font-weight:800">'+SAW_SRC[i.src].one+'</span> ':'')+mkhEsc(i.d)+'</td>'+cells(i.u,i.u&&i.q?i.q:null,i.a,i.qa,0)); });
     });
     if(!out.length&&qs&&!tmatch) return; shown++;
     var tk='t|'+t.name;
@@ -7277,7 +7288,7 @@ function mkhSumToggleAll(){ MKH_SUM_ALL=!MKH_SUM_ALL; if(!MKH_SUM_ALL) MKH_SUM_O
 function mkhSumExport(){
   var T=mkhSumBuild(), rows=[['المصدر','نوع الأعمال','البند الفرعي','البند','الوحدة','الكمية المنفذة','إجمالي التكلفة','متوسط سعر الوحدة']];
   Object.keys(T).forEach(function(tk){ var t=T[tk]; Object.keys(t.subs).forEach(function(sk){ var S=t.subs[sk]; Object.keys(S.items).forEach(function(ik){ var i=S.items[ik];
-    rows.push([i.exp?'مصروفات':'مستخلصات اعمال',t.name,S.name,i.d,i.u,i.q&&i.u?Math.round(i.q*100)/100:'',Math.round(i.a*100)/100,i.q?Math.round(i.qa/i.q*100)/100:'']); }); }); });
+    rows.push([SAW_SRC[i.src||'c'].n,t.name,S.name,i.d,i.u,i.q&&i.u?Math.round(i.q*100)/100:'',Math.round(i.a*100)/100,i.q?Math.round(i.qa/i.q*100)/100:'']); }); }); });
   var ws=XLSX.utils.aoa_to_sheet(rows), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'ملخص تكاليف'); XLSX.writeFile(wb,'ملخص-تكاليف.xlsx');
 }
 
@@ -7295,10 +7306,10 @@ function mkhTimeFill(id){
   mkhFillOpts(id,L); }
 /* شهور المستخلصات + المصروفات على محور واحد */
 function sawTimeSeries(cc){
-  var A=mkhTimeSeries(cc), C={}, E={}; A.L.forEach(function(m,i){ C[m]=A.V[i]; });
-  sawExpenses().forEach(function(l){ if(cc&&l.cc!==cc) return; var m=/^\d{4}-\d{2}/.test(l.date)?l.date.slice(0,7):'بدون تاريخ'; E[m]=(E[m]||0)+l.a; });
-  var L=Object.keys(Object.assign({},C,E)).sort();
-  return {L:L,C:L.map(function(m){ return C[m]||0; }),E:L.map(function(m){ return E[m]||0; })}; }
+  var A=mkhTimeSeries(cc), C={}, E={e:{},d:{}}; A.L.forEach(function(m,i){ C[m]=A.V[i]; });
+  sawExpenses().forEach(function(l){ if(cc&&l.cc!==cc) return; var m=/^\d{4}-\d{2}/.test(l.date)?l.date.slice(0,7):'بدون تاريخ'; E[l.src][m]=(E[l.src][m]||0)+l.a; });
+  var L=Object.keys(Object.assign({},C,E.e,E.d)).sort(), v=function(o){ return L.map(function(m){ return o[m]||0; }); };
+  return {L:L,c:v(C),e:v(E.e),d:v(E.d)}; }
 function mkhRenderTime(which){
   if(typeof Chart==='undefined') return;
   mkhTimeFill('mkhTimeCC'); mkhTimeFill('mkhCumCC');
@@ -7308,11 +7319,11 @@ function mkhRenderTime(which){
   if(!which||which===1){
     var A=sawTimeSeries(document.getElementById('mkhTimeCC').value), c1=document.getElementById('mkhTimeChart');
     if(mkhTimeChart) mkhTimeChart.destroy();
-    mkhTimeChart=new Chart(c1,{type:'bar',data:{labels:A.L,datasets:[{label:'مستخلصات اعمال',data:A.C,backgroundColor:'rgba(59,130,246,.75)',borderRadius:4},{label:'مصروفات',data:A.E,backgroundColor:'rgba(245,158,11,.8)',borderRadius:4}]},
+    mkhTimeChart=new Chart(c1,{type:'bar',data:{labels:A.L,datasets:sawSets(function(k){ return A[k]; },4)},
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,rtl:true},tooltip:SAW_TIP},
         scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:function(v){return mkhS(v);}}}}}}); }
   if(!which||which===2){
-    var B=sawTimeSeries(document.getElementById('mkhCumCC').value), cum=[],s=0; B.L.forEach(function(m,i){ s+=B.C[i]+B.E[i]; cum.push(s); });
+    var B=sawTimeSeries(document.getElementById('mkhCumCC').value), cum=[],s=0; B.L.forEach(function(m,i){ s+=B.c[i]+B.e[i]+B.d[i]; cum.push(s); });
     var c2=document.getElementById('mkhCumChart'); if(mkhCumChart) mkhCumChart.destroy();
     mkhCumChart=new Chart(c2,{type:'line',data:{labels:B.L,datasets:[{label:'تراكمي',data:cum,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.3,pointRadius:0}]},options:JSON.parse(JSON.stringify(opt))}); 
     mkhCumChart.options.plugins.tooltip.callbacks={label:function(x){return mkhN(x.raw)+' ج.م';}}; mkhCumChart.options.scales.y.ticks.callback=function(v){return mkhS(v);}; mkhCumChart.update(); }
