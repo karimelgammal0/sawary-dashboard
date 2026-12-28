@@ -7754,7 +7754,7 @@ function mkhExport(what){
    Input : files = [{name:'root/cat/[sub/]file.xlsx', sheets:[{title, cells:{'A1':value,...}}]}]
    Output: object shaped like the embedded MKH data (entities, cats, boq, timeline, issues, meta)  */
 // ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
-function mkhSkipFile(n){ n=String(n||''); return /(^|\/)عمولات تسويق\//.test(n)||/(^|\/)رصيد شركة العز[^\/]*$/.test(n); }
+function mkhSkipFile(n){ n=String(n||''); return /(^|\/)عمولات تسويق\//.test(n)||/(^|\/)رصيد شركة العز[^\/]*$/.test(n)||/(^|\/)71611-[^\/]*مرعى وود[^\/]*$/.test(n); } // مرعى وود: دفعات للمقاولين، مش تكلفة
 function mkhBuild(files, todayISO){
   // ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
   files=(files||[]).filter(function(f){ return !mkhSkipFile(f&&f.name); });
