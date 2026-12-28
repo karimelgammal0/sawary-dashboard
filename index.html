@@ -1828,7 +1828,7 @@
     </div>
     <div class="kpi-card" style="--kpi-color:#06b6d4;--kpi-glow:rgba(6,182,212,0.1)">
       <div class="kpi-icon">📌</div><div class="kpi-label">رصيد مستحق</div>
-      <div class="kpi-value" id="mkhDue">-</div><div class="kpi-sub">لم يُصرف بعد</div>
+      <div class="kpi-value" id="mkhDue">-</div><div class="kpi-sub" id="mkhDueSub">لم يُصرف بعد</div>
     </div>
   </div>
 
@@ -5169,7 +5169,7 @@ function renderSummaryTab() {
   var deferred = 0;
   recs.forEach(function(r){ if ((r['التاريخ_str'] || '') > todayISO) deferred += r['القيمة'] || 0; });
   var costActual = sawTotals().t;
-  var due = mkhDueTotals(), duePay = due.net + due.ret + deferred;
+  var due = mkhDueTotals(), duePay = due.pos + due.ret + deferred;
   var collOk = pays.filter(function(p){
     var d = p.collect_date || p.date || '';
     return p.is_ok && String(p.type||'').indexOf('\u0642\u0633\u0637') >= 0 && (!d || d <= todayISO);
@@ -5354,7 +5354,7 @@ function renderTodayTab(){
   document.getElementById('tdAlerts').innerHTML=al.join('');
   // kpis
   var K=[
-    {c:'#ef4444',ic:'🧾',lb:'المستحق للموردين',v:tdMoney(D.due.net),s:'+ تأمين محتجز '+tdMoneyTxt(D.due.ret),go:'drDue(\'net\')'},
+    {c:'#ef4444',ic:'🧾',lb:'المستحق للموردين',v:tdMoney(D.due.pos),s:'+ تأمين محتجز '+tdMoneyTxt(D.due.ret),go:'drDue(\'pos\')'},
     {c:'#10b981',ic:'✅',lb:'المحصّل آخر 30 يوم',v:tdMoney(D.coll30),s:D.collN+' دفعة',go:'drCollected()'},
     {c:D.overdue.length?'#ef4444':'#10b981',ic:'⚠️',lb:'أقساط متأخرة',v:tdMoney(D.overdue.reduce(function(a,p){return a+(p.amount||0);},0)),s:D.overdue.length+' قسط',go:'drOverdue()'},
     {c:'#5b8def',ic:'📥',lb:'تحصيلات متوقعة 30 يوم',v:tdMoney(D.exp30),s:D.expN+' قسط',go:'drUpcoming()'},
@@ -7298,7 +7298,11 @@ function mkhRenderKpis(vs){
   var part=vs.some(function(v){return v.partial;});
   var set=function(id,k){ var el=document.getElementById(id); if(el) el.textContent=(part&&k!=='works')?'—':mkhFmtS(mkhSumK(vs,k)); };
   set('mkhWorks','works'); set('mkhVat','vat'); set('mkhRet','retention'); set('mkhTax','tax_ded');
-  set('mkhPaid','prev_paid'); set('mkhDue','due');
+  set('mkhPaid','prev_paid');
+  // المستحق = الأرصدة الموجبة بس، والسالبة بتظهر لوحدها
+  var du=document.getElementById('mkhDue'), pos=0, neg=0, na=part||(vs.length&&vs.every(function(v){ return v.due==null; }));
+  vs.forEach(function(v){ var d=Number(v.due)||0; if(d>0) pos+=d; else neg+=d; });
+  if(du){ du.textContent=na?'—':mkhS(pos); document.getElementById('mkhDueSub').textContent='لم يُصرف بعد'+(!na&&neg<-.5?' · أرصدة سالبة '+mkhS(neg):''); }
   var el=document.getElementById('mkhOther');
   if(el){ var f=mkhGetF(); if(!mkhFltActive()) el.textContent=mkhS(MKH.meta.totals.other_ded);
     else if(f.loc||part) el.textContent='—'; else el.textContent=mkhFmtS(mkhSumK(vs.map(function(v){return {o:v.e.other_ded};}),'o')); }
@@ -8656,10 +8660,10 @@ function drOverdue(){ drPayList('⚠️ أقساط متأخرة',tdData().overdu
 function drUpcoming(){ drPayList('📥 تحصيلات متوقعة خلال 30 يوم',tdData().upcoming); }
 function drCollected(){ var D=tdData(); drPayList('✅ المحصّل آخر 30 يوم',(window.PAYMENT_RECORDS||[]).filter(function(p){ var d=p.collect_date||p.date||''; return p.is_ok&&d>=D.dm30&&d<=D.today; })); }
 function drDue(k){
-  var T={net:'🧾 أرصدة الموردين والمقاولين',pos:'💼 أرصدة مستحقة للموردين',neg:'📉 موردين برصيد سالب (أكتر من 1,000 جنيه)',ret:'🔒 تأمين محتجز',all:'🧾 أرصدة وتأمين الموردين'};
+  var T={pos:'💼 أرصدة مستحقة للموردين',neg:'📉 موردين برصيد سالب (أكتر من 1,000 جنيه)',ret:'🔒 تأمين محتجز',all:'🧾 أرصدة وتأمين الموردين'};
   var C=[{k:'party',l:'الجهة',w:170},{k:'ent',l:'الكود'},{k:'work',l:'الأعمال',w:140},{k:'works',l:'حجم الأعمال',n:1},{k:'paid',l:'السابق صرفه',n:1},{k:'due',l:'الرصيد المستحق',n:1,m:k!=='ret'},{k:'ret',l:'التأمين المحتجز',n:1,m:k==='ret'||k==='all'}];
-  var R=MKH.entities.filter(function(e){ var d=e.due||0, r=e.retention||0; return k==='neg'?d<-1000:k==='pos'?d>0:k==='ret'?r!==0:k==='all'?(d!==0||r!==0):d!==0; })
-    .map(function(e){ return {party:e.party,ent:e.ent,work:e.work||e.cat,works:e.works||0,paid:e.prev_paid||0,due:e.due||0,ret:e.retention||0}; });
+  var R=MKH.entities.filter(function(e){ var d=e.due||0, r=e.retention||0; return k==='neg'?d<-1000:k==='pos'?d>0:k==='ret'?r!==0:d>0||r!==0; })
+    .map(function(e){ return {party:e.party,ent:e.ent,work:e.work||e.cat,works:e.works||0,paid:e.prev_paid||0,due:k==='all'?Math.max(0,e.due||0):(e.due||0),ret:e.retention||0}; });
   var s=k==='ret'?'ret':'due'; R.sort(function(a,b){ return k==='neg'?a.due-b.due:b[s]-a[s]; });
   drOpen({t:T[k],unit:'مورد',cols:C,rows:R,go:function(r){ goEnt(r.ent); }}); }
 function drIssues(){
