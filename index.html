@@ -7760,6 +7760,9 @@ function mkhReviewed(t,ent,cert){ var R={
   'paid_back|72721|12':'كريم راجعه 2026-12-28: الدفعة كانت متسجلة بأكتر 10,000',
   'paid_back|71711|50':'كريم راجعه 2026-12-28: دفعات 117,000 اتحولت لملف 71713',
   'paid_back|71712|43':'كريم راجعه 2026-12-28: دفعات 65,000 اتحولت لملف 71714',
+  'paid_back|72718|4':'كريم راجعه 2026-12-28: دفعة 50,000 اتنقلت لملف 72719',
+  'paid_back|72316|8':'كريم راجعه 2026-12-28: دفعة 379,950 اتنقلت لملف 72318',
+  'paid_back|79211|34':'كريم راجعه 2026-12-28: دفعة 455,111.5 اتنقلت لملف 78843',
   'prev_qty|72720|4':'كريم راجعه 2026-12-28: البنود اتوزعت، وإجمالي كميات مستخلص 3 = إجمالي السابق في مستخلص 4',
   'prev_qty|72720|22':'كريم راجعه 2026-12-28: البنود اتوزعت، وإجمالي مستخلص 22 = إجمالي مستخلص 21'
 }; return !!R[String(t)+'|'+String(ent)+'|'+String(cert)]; }
@@ -8113,7 +8116,7 @@ function mkhBuild(files, todayISO){
         var snapOk=(r.special&&r.d&&prev.d&&r.d<prev.d);
         if(false&&w!=null&&pw!=null&&w<pw-1&&!negOk&&!snapOk) // التراكمي نزل: طبيعي مع تخفيض الكميات أو النسب
           add('non_monotonic',(r.special||prev.special)?'med':sevBy(w-pw,w),entkey,party,cat,(n!=null?n:r.title.trim()),fpath,'الإجمالي التراكمي نزل من '+fm(pw)+' إلى '+fm(w)+(r.special?' (ورقة رد تأمين/ختامي)':''),{a:pw,b:w});
-        if(r.pp!=null&&prev.pp!=null&&r.pp<prev.pp-1)
+        if(r.pp!=null&&prev.pp!=null&&r.pp<prev.pp-1&&!snapOk) // ورقة ختامي/رد تأمين أقدم من اللي قبلها: لقطة قديمة، مش نزول
           add('paid_back','med',entkey,party,cat,n,fpath,'السابق صرفه نزل من '+fm(prev.pp)+' إلى '+fm(r.pp),{a:prev.pp,b:r.pp});
         [['ret','التأمين المحتجز'],['tax','خصم الضريبة'],['site','خصومات الموقع'],['adv','الدفعات المقدمة']].forEach(function(p){
           var f_=p[0],a_=prev[f_],b_=r[f_];
