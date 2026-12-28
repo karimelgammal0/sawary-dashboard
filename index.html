@@ -7178,7 +7178,9 @@ function mkhRenderEnt(){
 var SAW_SRC={c:{n:'مستخلصات اعمال',col:'rgba(59,130,246,.75)'},e:{n:'مصروفات',one:'مصروف',col:'rgba(245,158,11,.8)'},d:{n:'دفعات مباشرة',one:'دفعة مباشرة',col:'rgba(16,185,129,.8)'}};
 /* مباشرة = من جولات التسكين، مش متعلّمة «على مستخلصات جهة»، والمستفيد ملوش مستخلصات (لو اتضافله مستخلصات بعدين تخرج لوحدها) */
 function sawDirect(){
-  var P={}; MKH.entities.forEach(function(e){ P[mkhNormAr(mkhNoCo(e.party))]=1; });
+  // اسم الجهة + اسم ملف مستخلصاتها من غير الكود (ساعات المستفيد مكتوب بالاسم التاني)
+  var P={}; MKH.entities.forEach(function(e){ var f=String(e.file||'').split('/').pop().replace(/\.xls[xm]?$/i,'').replace(/\d{3,}/g,' ').replace(/^[\s_-]+|[\s_-]+$/g,'');
+    [e.party,f].forEach(function(n){ n=mkhNormAr(mkhNoCo(n)); if(n) P[n]=1; }); });
   return ((window.EMBEDDED_DATA||{}).records||[]).filter(function(r){
     return r['دفعة التسكين']&&(r['نوع المصروف']==='مقاول'||r['نوع المصروف']==='مورد')&&String(r['طريقة التسكين']||'').indexOf('على مستخلصات')!==0&&!P[mkhNormAr(mkhNoCo(r['المورد/المقاول']))]; }); }
 var sawCurView='cat';
