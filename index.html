@@ -1084,6 +1084,7 @@
   .mkh-legend span { font-size:11px; padding:5px 10px; border-radius:6px; background:var(--card);
     border:1px solid var(--border); color:var(--dim) }
   .mkh-sev { padding:3px 9px; border-radius:6px; font-size:11px; font-weight:800; white-space:nowrap }
+  .mkh-sev.risk { background:rgba(190,18,60,.28); color:#fda4af; font-weight:700 }
   .mkh-sev.high { background:rgba(239,68,68,.16); color:#f87171 }
   .mkh-sev.med  { background:rgba(245,158,11,.16); color:#fbbf24 }
   .mkh-sev.low  { background:rgba(100,116,139,.16); color:#94a3b8 }
@@ -7752,7 +7753,11 @@ function mkhExport(what){
 /* ===== MKH certificates parser/analyzer (JS port) =====
    Input : files = [{name:'root/cat/[sub/]file.xlsx', sheets:[{title, cells:{'A1':value,...}}]}]
    Output: object shaped like the embedded MKH data (entities, cats, boq, timeline, issues, meta)  */
+// ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
+function mkhSkipFile(n){ n=String(n||''); return /(^|\/)عمولات تسويق\//.test(n)||/(^|\/)رصيد شركة العز[^\/]*$/.test(n); }
 function mkhBuild(files, todayISO){
+  // ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
+  files=(files||[]).filter(function(f){ return !mkhSkipFile(f&&f.name); });
   function norm(s){ s=String(s).replace(/ـ/g,'').replace(/[\u200f\u200e]/g,'');
     s=s.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه'); return s.replace(/\s+/g,' ').trim(); }
   function isnum(v){ return typeof v==='number' && isFinite(v); }
@@ -8219,8 +8224,8 @@ function mkhMergeData(base,inc){
   inc.entities.forEach(function(e){ rep[e.ent]=1; var o=om[e.ent];
     if(o&&(o.rows||[]).length&&!(e.rows||[]).length){ e.rows=o.rows; e.nrows=o.nrows; e.rowsum=o.rowsum; inc.kept.push(e.ent);
       inc.issues.push({t:'items',sev:'low',ent:e.ent,party:e.party,cat:e.cat,cert:e.lastcert,file:e.file,msg:'مقدرش يقرأ بنود الملف (شكل مختلف عن القياسي) — اتحفظت البنود القديمة زي ما هي'}); } });
-  var ents=base.entities.filter(function(e){ return !rep[e.ent]; }).concat(inc.entities).sort(function(a,b){ return (b.works||0)-(a.works||0); });
-  var issues=(base.issues||[]).filter(function(i){ return !rep[i.ent]; }).concat(inc.issues||[]);
+  var ents=base.entities.filter(function(e){ return !rep[e.ent]&&!mkhSkipFile(e.file); }).concat(inc.entities).sort(function(a,b){ return (b.works||0)-(a.works||0); });
+  var issues=(base.issues||[]).filter(function(i){ return !rep[i.ent]&&!mkhSkipFile(i.file); }).concat(inc.issues||[]);
   var cm={}, order=[]; ents.forEach(function(e){ var c=cm[e.cat]; if(!c){ c=cm[e.cat]={cat:e.cat,works:0,vat:0,retention:0,tax_ded:0,site_ded:0,adv_ded:0,prev_paid:0,due:0,n:0}; order.push(e.cat); }
     ['works','vat','retention','tax_ded','site_ded','adv_ded','prev_paid','due'].forEach(function(f){ c[f]+=e[f]||0; }); c.n++; });
   var cats=order.map(function(k){ return cm[k]; }).sort(function(a,b){ return b.works-a.works; });
@@ -8367,6 +8372,7 @@ function fixSuggest(i){
 }
 function fixLev(a,b,max){ if(Math.abs(a.length-b.length)>max) return max+1; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j;
   for(i=1;i<=a.length;i++){ var c=[i],mn=i; for(j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(c[j]<mn) mn=c[j]; } if(mn>max) return max+1; p=c; } return p[b.length]; }
+var FIX_RISK={prev_qty:1,paid_back:1,top_mismatch:1,dup_conflict:1,over_paid:1,dup_pay:1};
 function fixCollect(){
   var out=[], E=(MKH&&MKH.entities)||[], em={}; E.forEach(function(e){ em[e.ent]=e; });
   var certDate=function(e,n){ if(!e||n==null) return ''; var c=(e.certs||[]).filter(function(x){ return x.n===n; })[0]; return (c&&c.d)||''; };
@@ -8400,7 +8406,9 @@ function fixCollect(){
       out.push({g:'cls',t:'no_cc',sev:Math.abs(o.a)>=100000?'med':'low',ent:e.ent,cat:e.cat,party:e.party,work:workOf(e,e.cat),cert:e.lastcert,date:e.date||'',
         msg:o.n.toLocaleString('ar-EG')+' بند بقيمة '+fixNum(o.a)+' جنيه من غير مركز تكلفة',file:e.file||'',diff:o.a}); });
   }catch(x){}
-  var R={high:0,med:1,low:2};
+  // «خطر»: الأخطاء اللي بتأثر على الفلوس، علشان تتراجع واحد واحد
+  out.forEach(function(i){ if(FIX_RISK[i.t]) i.sev='risk'; });
+  var R={risk:-1,high:0,med:1,low:2};
   out.forEach(function(i){ i.g=i.g||FIX_GROUP_OF[i.t]||'cert'; i.sug=fixSuggest(i); i.key=[i.t,i.ent,i.cert,i.msg].join('|'); });
   out.sort(function(a,b){ return (R[a.sev]-R[b.sev])||(Math.abs(Number(b.diff)||0)-Math.abs(Number(a.diff)||0))||String(a.party).localeCompare(String(b.party),'ar'); });
   return out;
@@ -8423,7 +8431,7 @@ function fixToggleAll(on){ FIX_VIEW.forEach(function(i,ix){ if(on) FIX_SEL[i.key
 function fixSevPick(s){ var el=document.getElementById('fixSev'); if(!el) return; el.value=(el.value===s?'':s); fixRender(); }
 var FIX_VIEW=[];
 function fixRefreshIfShown(){ var fp=document.getElementById('tabFix'); if(fp&&fp.classList.contains('active')) fixRender(); else fixBadge(); }
-function fixBadge(){ var b=document.getElementById('fixBadge'); if(!b) return; try{ var n=fixCollect().filter(function(i){ return i.sev==='high'; }).length; b.textContent=n?n.toLocaleString('ar-EG'):''; }catch(e){} }
+function fixBadge(){ var b=document.getElementById('fixBadge'); if(!b) return; try{ var n=fixCollect().filter(function(i){ return i.sev==='risk'||i.sev==='high'; }).length; b.textContent=n?n.toLocaleString('ar-EG'):''; }catch(e){} }
 function fixRender(){
   var tb=document.getElementById('fixBody'); if(!tb) return;
   if(!MKH||!MKH.entities){ tb.innerHTML=''; return; }
@@ -8431,7 +8439,7 @@ function fixRender(){
   // الفلاتر مربوطة ببعض: كل فلتر بيعرض بس الاختيارات الموجودة مع باقي الفلاتر، وجنب كل اختيار عدد الأخطاء
   var ts=document.getElementById('fixType'), ss=document.getElementById('fixSev'), gs=document.getElementById('fixGroup');
   var F={sev:ss.value, t:ts.value, g:gs.value}, q=mkhNormAr(document.getElementById('fixSearch').value||'');
-  var SEV={high:'عالية',med:'متوسطة',low:'منخفضة'}, GRP={cert:'المستخلصات',name:'الأسماء',pay:'المدفوعات',cls:'التسكين'};
+  var SEV={risk:'خطر',high:'عالية',med:'متوسطة',low:'منخفضة'}, GRP={cert:'المستخلصات',name:'الأسماء',pay:'المدفوعات',cls:'التسكين'};
   var qOk=function(i){ return !q||mkhNormAr([i.party,i.work,i.msg,i.file,i.ent].join(' ')).indexOf(q)>=0; };
   var pass=function(i,skip){ return (skip==='sev'||!F.sev||i.sev===F.sev)&&(skip==='t'||!F.t||i.t===F.t)&&(skip==='g'||!F.g||i.g===F.g)&&qOk(i); };
   var cnt=function(skip,key){ var o={}; FIX_LIST.forEach(function(i){ if(pass(i,skip)) o[i[key]]=(o[i[key]]||0)+1; }); return o; };
@@ -8441,10 +8449,10 @@ function fixRender(){
   var cT=cnt('t','t'), cS=cnt('sev','sev'), cG=cnt('g','g');
   var allT={}; FIX_LIST.forEach(function(i){ allT[i.t]=1; });
   opts(ts,'كل أنواع الأخطاء',Object.keys(allT).sort(function(x,y){ return (cT[y]||0)-(cT[x]||0); }),fixTypeName,cT,F.t);
-  opts(ss,'كل الدرجات',['high','med','low'],function(k){ return SEV[k]; },cS,F.sev);
+  opts(ss,'كل الدرجات',['risk','high','med','low'],function(k){ return SEV[k]; },cS,F.sev);
   opts(gs,'كل المصادر',['cert','name','pay','cls'],function(k){ return GRP[k]; },cG,F.g);
   var sev=F.sev;
-  document.getElementById('fixKpis').innerHTML=['high','med','low'].map(function(s){ return '<div class="fix-kpi'+(sev===s?' on':'')+'" onclick="fixSevPick(\''+s+'\')"><b>'+(cS[s]||0).toLocaleString('ar-EG')+'</b><span class="mkh-sev '+s+'">'+SEV[s]+'</span></div>'; }).join('');
+  document.getElementById('fixKpis').innerHTML=['risk','high','med','low'].map(function(s){ return '<div class="fix-kpi'+(sev===s?' on':'')+'" onclick="fixSevPick(\''+s+'\')"><b>'+(cS[s]||0).toLocaleString('ar-EG')+'</b><span class="mkh-sev '+s+'">'+SEV[s]+'</span></div>'; }).join('');
   FIX_VIEW=FIX_LIST.filter(function(i){ return pass(i,null); });
   document.getElementById('fixCount').textContent=FIX_VIEW.length.toLocaleString('ar-EG')+' خطأ';
   var V=FIX_VIEW.slice(0,1000);
