@@ -8081,7 +8081,9 @@ function mkhBuild(files, todayISO){
         for(var jx=ix0+1;jx<series.length&&!fixedNext;jx++){ var nxt=series[jx]; if(nxt.n==null||nxt.n<=n) continue;
           if(nxt.isum==null||nxt.w==null||!nxt.ni) continue; var nz1=nxt.z1||{}, nz2=nxt.z2||{}, nwi=has(nz2,'w_gross')?nz2.w_gross:(has(nz1,'w_gross')?nz1.w_gross:nxt.w);
           fixedNext=Math.abs(nxt.isum-nwi)<=2||(nxt.isum_s!=null&&Math.abs(nxt.isum_s-nwi)<=2)||(nxt.vat>0&&Math.abs(nxt.isum-(nwi+nxt.vat))<=1); } }
-      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&!vatInc&&!fixedNext&&Math.abs(r.isum-wi)>2&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=2)){ var diff3=r.isum-wi;
+      // سطر بالسالب برا الإجمالي ومتخصم تحت في «خصومات» بنفس القيمة: متحسب صح
+      var dedBelow=r.isum_s!=null&&(r.site||0)>0&&Math.abs(r.isum_s-(wi-(r.site||0)))<=2;
+      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&!vatInc&&!fixedNext&&!dedBelow&&Math.abs(r.isum-wi)>2&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=2)){ var diff3=r.isum-wi;
         add('items',sevBy(diff3,w),entkey,party,cat,n,fpath,'مجموع البنود '+fm(r.isum)+' ≠ إجمالي المستخلص '+fm(wi)+' (فرق '+fm(diff3)+')',{a:r.isum,b:wi,diff:diff3}); }
       if(prev!=null){
         var pw=prev.w, consecutive=(n!=null&&prev.n!=null&&n===prev.n+1);
