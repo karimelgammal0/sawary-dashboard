@@ -1090,6 +1090,17 @@
   .mkh-link { color:var(--accent); cursor:pointer; font-weight:700 }
   .mkh-link:hover { text-decoration:underline }
   .mkh-num { font-variant-numeric:tabular-nums; white-space:nowrap }
+  .fix-badge { display:inline-block; min-width:18px; padding:0 6px; margin-right:4px; border-radius:9px; background:rgba(239,68,68,.85); color:#fff; font-size:11px; font-weight:800; line-height:18px; text-align:center }
+  .fix-badge:empty { display:none }
+  .fix-kpis { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px }
+  .fix-kpi { flex:1; min-width:130px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:var(--card); cursor:pointer }
+  .fix-kpi b { display:block; font-size:20px; font-variant-numeric:tabular-nums }
+  .fix-kpi span { font-size:12px; color:var(--muted) }
+  .fix-kpi.on { outline:2px solid var(--accent, #3b82f6) }
+  .fix-table td { font-size:12.5px; vertical-align:top }
+  .fix-table td.fix-msg { min-width:220px; color:var(--dim) }
+  .fix-table td.fix-sug { min-width:220px }
+  .fix-table tr.fix-sel td { background:rgba(59,130,246,.08) }
   .mkh-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:9999;
     align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(3px) }
   .mkh-modal.open { display:flex }
@@ -1480,9 +1491,41 @@
   <button class="main-tab" id="grpDataBtn" onclick="switchGroup('data')">
     ✏️ إدارة البيانات
   </button>
+  <button class="main-tab" id="grpFixBtn" onclick="switchGroup('fix')">
+    🛠️ تعديلات <span class="fix-badge" id="fixBadge"></span>
+  </button>
 </div>
 <div class="sub-tabs" id="subTabs"></div>
 
+
+<!-- TAB: FIX LOG (تعديلات) -->
+<div class="tab-panel" id="tabFix">
+<div class="main" style="padding-top:20px">
+  <div class="fix-kpis" id="fixKpis"></div>
+  <div class="data-toolbar">
+    <input class="data-search" id="fixSearch" placeholder="🔍 بحث بالمورد أو المقاول أو الملف..." oninput="fixRender()">
+    <select class="filter-select" id="fixSev" onchange="fixRender()" style="width:140px">
+      <option value="">كل الدرجات</option><option value="high">عالية</option><option value="med">متوسطة</option><option value="low">منخفضة</option>
+    </select>
+    <select class="filter-select" id="fixType" onchange="fixRender()" style="width:230px"><option value="">كل أنواع الأخطاء</option></select>
+    <select class="filter-select" id="fixGroup" onchange="fixRender()" style="width:150px">
+      <option value="">كل المصادر</option><option value="cert">المستخلصات</option><option value="name">الأسماء</option><option value="pay">المدفوعات</option><option value="cls">التسكين</option>
+    </select>
+    <button class="data-btn primary" onclick="fixCopySel()">📋 نسخ أمر المحدد لـ Claude</button>
+    <span class="data-count" id="fixCount"></span>
+  </div>
+  <div style="overflow-x:auto;max-height:640px;overflow-y:auto;border:1px solid var(--border);border-radius:12px">
+    <table class="editable-table fix-table">
+      <thead><tr>
+        <th style="width:34px"><input type="checkbox" id="fixAll" onchange="fixToggleAll(this.checked)"></th>
+        <th>الخطورة</th><th>المورد / المقاول</th><th>نوع الأعمال</th><th>رقم المستخلص</th><th>التاريخ</th>
+        <th>نوع الخطأ</th><th>التفاصيل</th><th>مقترح الإصلاح</th><th>أمر لـ Claude</th>
+      </tr></thead>
+      <tbody id="fixBody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
 
 <!-- TAB: TODAY -->
 <div class="tab-panel" id="tabToday">
@@ -3662,10 +3705,11 @@ var TAB_GROUPS={
   cost:{btn:'grpCostBtn',subs:[['saw','🧮 ملخص تكاليف صواري'],['certs','📑 مستخلصات اعمال'],['cost','💳 مصروفات']]},
   rev:{btn:'grpRevBtn',subs:[['sales','📈 المبيعات'],['coll','💳 التحصيلات'],['viewComp','🔭 مقارنة المبيعات']]},
   summary:{btn:'grpSummaryBtn',subs:[['summary','']]},
+  fix:{btn:'grpFixBtn',subs:[['fix','']]},
   cf:{btn:'grpCfBtn',subs:[['cf','']]},
   data:{btn:'grpDataBtn',subs:[['data','']]}
 };
-var TAB_TO_GROUP={cf:'cf',today:'today',certs:'cost',cost:'cost',saw:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
+var TAB_TO_GROUP={fix:'fix',cf:'cf',today:'today',certs:'cost',cost:'cost',saw:'cost',sales:'rev',coll:'rev',viewComp:'rev',summary:'summary',data:'data'};
 document.addEventListener('DOMContentLoaded',function(){ switchTab('today'); });
 function switchGroup(g){ switchTab(TAB_GROUPS[g].subs[0][0]); }
 function renderTabNav(tab){
@@ -3678,7 +3722,7 @@ function renderTabNav(tab){
   bar.innerHTML=subs.map(function(s){ return '<button class="sub-tab'+(s[0]===tab?' active':'')+'" onclick="switchTab(\''+s[0]+'\')">'+s[1]+'</button>'; }).join('');
 }
 function switchTab(tab) {
-  ['tabToday','tabCf','tabSummary','tabCost','tabCerts','tabSaw','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
+  ['tabToday','tabFix','tabCf','tabSummary','tabCost','tabCerts','tabSaw','tabSales','tabColl','tabData','tabViewComp'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.classList.remove('active');
   });
   ['tabSummaryBtn','tabCostBtn','tabCertsBtn','tabSalesBtn','tabCollBtn','tabDataBtn','tabViewCompBtn'].forEach(function(id){
@@ -3696,6 +3740,7 @@ function switchTab(tab) {
   if(tab==='coll')  initCollTab();
   if(tab==='data')     initDataTab();
   if(tab==='summary')  initSummaryTab();
+  if(tab==='fix')      fixRender();
   if(tab==='viewComp') {
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
@@ -7151,7 +7196,9 @@ function mkhLogSyncChip(){
   el.textContent=t; el.style.borderColor=MKHL.dirty?'#f59e0b':'#10b981'; el.style.color=MKHL.dirty?'#f59e0b':'#10b981'; }
 function mkhAfterRemote(){
   MKHL.ver++; mkhClsSaveLocal(); mkhRebuildFilters();
-  if(MKH_INIT){ mkhRefresh(); } }
+  if(MKH_INIT){ mkhRefresh(); }
+  try{ fixRefreshIfShown(); }catch(e){}
+}
 var MKH_SB={url:'https://lyvqfhgqlhjieiehzdxj.supabase.co',key:'sb_publishable_17XmXggJesuX07jwYEiOWw_IXMujqLQ'}, MKH_SB_LAST='mkh_sb_last';
 function mkhSb(path,opt){ opt=opt||{};
   var h={apikey:MKH_SB.key,'Content-Type':'application/json'}; if(opt.headers) Object.keys(opt.headers).forEach(function(k){ h[k]=opt.headers[k]; });
@@ -8075,6 +8122,7 @@ function mkhApply(data){
   var mo=document.getElementById('mkhModal'); if(mo) mo.classList.remove('open');
   initCertsTab();
   try{ var pc=document.getElementById('dspCerts'); if(pc&&pc.classList.contains('active')&&!DC.busy) dcRender(); }catch(e){}
+  try{ fixRefreshIfShown(); }catch(e){}
 }
 function mkhSetStatus(html,cls){
   var el=document.getElementById('mkhUpStatus'); if(!el) return; if(!el.dataset.plain) el.className='file-card-status '+(cls||'embedded'); el.innerHTML=html;
@@ -8226,6 +8274,129 @@ async function mkhUploadZip(ev){
     mkhSetStatus('❌ '+(e&&e.message?e.message:e),'embedded');
   }finally{ if(btn) btn.disabled=false; }
 }
+/* ===================== تعديلات: لوج كل الأخطاء =====================
+   كل الأخطاء بتتحسب من البيانات الحالية في كل مرة، فأي خطأ يتصلح في ملفه أو في البيانات بيختفي لوحده بعد التحديث. */
+var FIX_TYPES={sim_name:'أسماء متشابهة لجهات مختلفة',dup_pay:'دفعة مكررة محتملة',over_paid:'مدفوع أكتر من صافي المستخلصات',no_cc:'بنود من غير مركز تكلفة'};
+var FIX_GROUP_OF={sim_name:'name',dup_pay:'pay',over_paid:'pay',no_cc:'cls'};
+var FIX_SEL={}, FIX_LIST=[], FIX_SEV_N={high:0,med:0,low:0};
+function fixTypeName(t){ return FIX_TYPES[t]||MKH_TYPES[t]||t; }
+function fixNum(x){ return Math.round(Math.abs(Number(x)||0)).toLocaleString('ar-EG'); }
+function fixSuggest(i){
+  var n=i.cert==null?'':' رقم '+i.cert, d=Number(i.diff)||0;
+  switch(i.t){
+    case 'items': return 'راجع بنود المستخلص'+n+': مجموعها '+(d<0?'أقل':'أكتر')+' من إجمالي المستخلص بـ '+fixNum(d)+'. ضيف البند الناقص أو صحّح الإجمالي.';
+    case 'math': return 'راجع حساب المستحق في ملخص المستخلص'+n+' (الإجمالي ناقص الخصومات ناقص السابق صرفه).';
+    case 'top_mismatch': return 'صحّح الملخص اللي فوق في المستخلص'+n+' عشان يطابق الملخص اللي تحت.';
+    case 'cur_mismatch': return 'صحّح القيمة الحالية في المستخلص'+n+' لتساوي الإجمالي الحالي ناقص الإجمالي السابق.';
+    case 'ded_drop': return 'راجع الخصم التراكمي في المستخلص'+n+': المفروض ما يقلش عن المستخلص اللي قبله.';
+    case 'paid_back': return 'راجع «السابق صرفه» في المستخلص'+n+': المفروض ما يقلش عن المستخلص اللي قبله.';
+    case 'prev_qty': return 'صحّح الكميات السابقة في المستخلص'+n+' لتساوي إجمالي المستخلص اللي قبله.';
+    case 'non_monotonic': return 'راجع إجمالي الأعمال في المستخلص'+n+': التراكمي نزل عن المستخلص اللي قبله.';
+    case 'internal_conflict': return 'وحّد الإجمالي جوه المستخلص'+n+' (فيه رقمين مختلفين لنفس الإجمالي).';
+    case 'dup_conflict': return 'احذف ورقة المستخلص'+n+' المكررة واحتفظ بالورقة الصح.';
+    case 'gap': return 'ضيف أوراق المستخلصات الناقصة أو صحّح ترقيم الأوراق.';
+    case 'missing_total': return 'اكتب إجمالي المستخلص'+n+' في الملخص اللي تحت.';
+    case 'code_conflict': return 'وحّد كود الجهة في كل أوراق الملف.';
+    case 'date_order': case 'bad_date': return 'صحّح تاريخ المستخلص'+n+'.';
+    case 'num_mismatch': return 'خلّي اسم الورقة نفس رقم المستخلص'+n+'.';
+    case 'partial': return 'كمّل بيانات المستخلص'+n+' في الملف (الملخص ناقص).';
+    case 'sim_name': return 'لو نفس الجهة، وحّد الاسم على «'+(i.to||'')+'» في الملفات وفي المدفوعات.';
+    case 'dup_pay': return 'لو نفس الدفعة، احذف واحدة منهم من «مصروفات مباشرة» أو من شيت المدفوعات.';
+    case 'over_paid': return 'راجع لو فيه مستخلص ناقص للجهة دي، أو دفعة اتسكنت عليها بالغلط.';
+    case 'no_cc': return 'صنّف البنود دي من «إدارة البيانات» ← «مستخلصات الاعمال».';
+  }
+  return 'راجع الملف وصحّح القيمة.';
+}
+function fixLev(a,b,max){ if(Math.abs(a.length-b.length)>max) return max+1; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j;
+  for(i=1;i<=a.length;i++){ var c=[i],mn=i; for(j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(c[j]<mn) mn=c[j]; } if(mn>max) return max+1; p=c; } return p[b.length]; }
+function fixCollect(){
+  var out=[], E=(MKH&&MKH.entities)||[], em={}; E.forEach(function(e){ em[e.ent]=e; });
+  var certDate=function(e,n){ if(!e||n==null) return ''; var c=(e.certs||[]).filter(function(x){ return x.n===n; })[0]; return (c&&c.d)||''; };
+  var workOf=function(e,cat){ try{ if(e) return mkhEntCls(e).type; }catch(x){} return String(cat||'').replace(/^\s*\d+\s*-\s*/,''); };
+  /* 1) أخطاء المستخلصات نفسها (بتتحسب من الملفات في كل تحديث) */
+  ((MKH&&MKH.issues)||[]).forEach(function(i){ var e=em[i.ent];
+    out.push({g:'cert',t:i.t,sev:i.sev,ent:i.ent,cat:i.cat||(e&&e.cat)||'',party:i.party||(e&&e.party)||'',work:workOf(e,i.cat),cert:i.cert==null?null:i.cert,date:certDate(e,i.cert),msg:i.msg||'',file:i.file||(e&&e.file)||'',diff:i.diff}); });
+  /* 2) أسماء متشابهة لجهات بأكواد مختلفة */
+  var names={}; E.forEach(function(e){ var p=e.party||''; if(!p) return; var k=mkhPKey(p); if(!names[k]) names[k]={p:p,k:k.replace(/\s+/g,''),ents:[],w:0}; names[k].ents.push(e); names[k].w+=Number(e.works)||0; });
+  var NL=Object.keys(names).map(function(k){ return names[k]; });
+  for(var a=0;a<NL.length;a++) for(var b=a+1;b<NL.length;b++){ var x=NL[a], y=NL[b]; if(x.k.length<5||y.k.length<5) continue;
+    var dist=x.k===y.k?0:fixLev(x.k,y.k,1); if(dist>(Math.min(x.k.length,y.k.length)>=10?1:0)) continue;
+    var big=x.w>=y.w?x:y, sm=big===x?y:x, e=sm.ents[0];
+    out.push({g:'name',t:'sim_name',sev:'med',ent:e.ent,cat:e.cat,party:sm.p,work:workOf(e,e.cat),cert:null,date:'',to:big.p,
+      msg:'«'+sm.p+'» قريب جدًا من «'+big.p+'» (كود '+big.ents.map(function(z){return z.ent;}).join('، ')+')',file:e.file||''}); }
+  /* 3) جهات المسدد ليها أكتر من صافي مستخلصاتها */
+  E.forEach(function(e){ var d=Number(e.due)||0; if(d>=-1000) return;
+    out.push({g:'pay',t:'over_paid',sev:d<=-100000?'high':'med',ent:e.ent,cat:e.cat,party:e.party,work:workOf(e,e.cat),cert:e.lastcert,date:e.date||'',
+      msg:'المسدد أكتر من صافي آخر مستخلص بـ '+fixNum(d)+' جنيه',file:e.file||'',diff:d}); });
+  /* 4) دفعات مكررة محتملة في المصروفات المباشرة */
+  var recs=((window.EMBEDDED_DATA||{}).records)||[], seen={};
+  recs.forEach(function(r){ var v=Number(r['القيمة'])||0; if(v<=0) return; var who=mkhSumNorm(r['المورد/المقاول'])||mkhSumNorm(r['المصروف']); if(!who) return;
+    var k=mkhPKey(who)+'|'+v+'|'+(r['التاريخ_str']||'')+'|'+String(r['رقم الشيك']||'').trim(); (seen[k]||(seen[k]=[])).push(r); });
+  Object.keys(seen).forEach(function(k){ var g=seen[k]; if(g.length<2) return; var r=g[0], who=mkhSumNorm(r['المورد/المقاول'])||mkhSumNorm(r['المصروف']), v=Number(r['القيمة'])||0;
+    out.push({g:'pay',t:'dup_pay',sev:v>=50000?'high':'med',ent:mkhPartyOf(r['المورد/المقاول'])||'',party:who,work:mkhSumNorm(r['مركز تكلفة 2'])||mkhSumNorm(r['نوع المصروف'])||'',cert:null,date:r['التاريخ_str']||'',
+      msg:'نفس الدفعة متسجلة '+g.length+' مرات: '+fixNum(v)+' جنيه'+(String(r['رقم الشيك']||'').trim()?' • شيك '+String(r['رقم الشيك']).trim():''),file:'مصروفات مباشرة • صف '+g.map(function(z){ return z._seq||'?'; }).join('، '),diff:v}); });
+  /* 5) بنود من غير مركز تكلفة */
+  try{ mkhLinesBuild(); var nc={};
+    MKHL.lines.forEach(function(l){ if(l.diff) return; var c=mkhClsOf(l); if(c.cc&&c.cc!=='غير محدد') return; var o=nc[l.e.ent]||(nc[l.e.ent]={e:l.e,n:0,a:0}); o.n++; o.a+=Number(l.a)||0; });
+    Object.keys(nc).forEach(function(k){ var o=nc[k], e=o.e;
+      out.push({g:'cls',t:'no_cc',sev:Math.abs(o.a)>=100000?'med':'low',ent:e.ent,cat:e.cat,party:e.party,work:workOf(e,e.cat),cert:e.lastcert,date:e.date||'',
+        msg:o.n.toLocaleString('ar-EG')+' بند بقيمة '+fixNum(o.a)+' جنيه من غير مركز تكلفة',file:e.file||'',diff:o.a}); });
+  }catch(x){}
+  var R={high:0,med:1,low:2};
+  out.forEach(function(i){ i.g=i.g||FIX_GROUP_OF[i.t]||'cert'; i.sug=fixSuggest(i); i.key=[i.t,i.ent,i.cert,i.msg].join('|'); });
+  out.sort(function(a,b){ return (R[a.sev]-R[b.sev])||(Math.abs(Number(b.diff)||0)-Math.abs(Number(a.diff)||0))||String(a.party).localeCompare(String(b.party),'ar'); });
+  return out;
+}
+function fixPath(i){ var f=String(i.file||''); if(!f||i.g==='pay'&&i.t==='dup_pay') return f||'—';
+  var root='05-SAWARY/01-مستخلصات/'; if(/^0[23]-/.test(f)) return root+f; var c=String(i.cat||''); return root+'01-مستخلصات تكاليف صواري/'+(c&&f.indexOf(c+'/')!==0&&!/^0[23]-/.test(c)?c+'/':'')+f; }
+function fixCmd(list){
+  return 'Claude، أصلح الأخطاء دي في ملفات الإكسل على OneDrive (داشبورد صواري):\n'+list.map(function(i,ix){
+    return (ix+1)+') '+fixTypeName(i.t)+' — '+(i.party||'—')+(i.ent?' (كود '+i.ent+')':'')+
+      (i.cert!=null?' — مستخلص '+i.cert:'')+(i.date?' بتاريخ '+i.date:'')+'\n   الملف: '+fixPath(i)+'\n   الخطأ: '+i.msg+'\n   المقترح: '+i.sug; }).join('\n'); }
+function fixCopy(text){
+  var done=function(){ if(typeof showToast==='function') showToast('📋 الأمر اتنسخ، الصقه لـ Claude'); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,function(){ fixCopyOld(text); done(); }); }
+  else { fixCopyOld(text); done(); } }
+function fixCopyOld(text){ var t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(e){} document.body.removeChild(t); }
+function fixCopyOne(ix){ var i=FIX_VIEW[ix]; if(i) fixCopy(fixCmd([i])); }
+function fixCopySel(){ var L=FIX_LIST.filter(function(i){ return FIX_SEL[i.key]; }); if(!L.length){ if(typeof showToast==='function') showToast('حدد خطأ واحد على الأقل'); return; } fixCopy(fixCmd(L)); }
+function fixToggle(ix,on){ var i=FIX_VIEW[ix]; if(!i) return; if(on) FIX_SEL[i.key]=1; else delete FIX_SEL[i.key]; var tr=document.getElementById('fixr'+ix); if(tr) tr.classList.toggle('fix-sel',!!on); }
+function fixToggleAll(on){ FIX_VIEW.forEach(function(i,ix){ if(on) FIX_SEL[i.key]=1; else delete FIX_SEL[i.key]; }); fixRender(); }
+function fixSevPick(s){ var el=document.getElementById('fixSev'); if(!el) return; el.value=(el.value===s?'':s); fixRender(); }
+var FIX_VIEW=[];
+function fixRefreshIfShown(){ var fp=document.getElementById('tabFix'); if(fp&&fp.classList.contains('active')) fixRender(); else fixBadge(); }
+function fixBadge(){ var b=document.getElementById('fixBadge'); if(!b) return; try{ var n=fixCollect().filter(function(i){ return i.sev==='high'; }).length; b.textContent=n?n.toLocaleString('ar-EG'):''; }catch(e){} }
+function fixRender(){
+  var tb=document.getElementById('fixBody'); if(!tb) return;
+  if(!MKH||!MKH.entities){ tb.innerHTML=''; return; }
+  FIX_LIST=fixCollect(); var live={}; FIX_LIST.forEach(function(i){ live[i.key]=1; }); Object.keys(FIX_SEL).forEach(function(k){ if(!live[k]) delete FIX_SEL[k]; });
+  var ts=document.getElementById('fixType'), cur=ts.value, tys={}; FIX_LIST.forEach(function(i){ tys[i.t]=(tys[i.t]||0)+1; });
+  ts.innerHTML='<option value="">كل أنواع الأخطاء</option>'+Object.keys(tys).sort(function(a,b){ return tys[b]-tys[a]; }).map(function(t){ return '<option value="'+mkhEsc(t)+'"'+(t===cur?' selected':'')+'>'+mkhEsc(fixTypeName(t))+' ('+tys[t].toLocaleString('ar-EG')+')</option>'; }).join('');
+  var sev=document.getElementById('fixSev').value, grp=document.getElementById('fixGroup').value, q=mkhNormAr(document.getElementById('fixSearch').value||'');
+  var N={high:0,med:0,low:0}; FIX_LIST.forEach(function(i){ N[i.sev]=(N[i.sev]||0)+1; });
+  var SEV={high:'عالية',med:'متوسطة',low:'منخفضة'};
+  document.getElementById('fixKpis').innerHTML=['high','med','low'].map(function(s){ return '<div class="fix-kpi'+(sev===s?' on':'')+'" onclick="fixSevPick(\''+s+'\')"><b>'+N[s].toLocaleString('ar-EG')+'</b><span class="mkh-sev '+s+'">'+SEV[s]+'</span></div>'; }).join('');
+  FIX_VIEW=FIX_LIST.filter(function(i){
+    if(sev&&i.sev!==sev) return false; if(ts.value&&i.t!==ts.value) return false; if(grp&&i.g!==grp) return false;
+    if(q&&mkhNormAr([i.party,i.work,i.msg,i.file,i.ent].join(' ')).indexOf(q)<0) return false; return true; });
+  document.getElementById('fixCount').textContent=FIX_VIEW.length.toLocaleString('ar-EG')+' خطأ';
+  var V=FIX_VIEW.slice(0,1000);
+  tb.innerHTML=V.map(function(i,ix){ var on=!!FIX_SEL[i.key];
+    return '<tr id="fixr'+ix+'"'+(on?' class="fix-sel"':'')+'><td><input type="checkbox"'+(on?' checked':'')+' onchange="fixToggle('+ix+',this.checked)"></td>'+
+      '<td><span class="mkh-sev '+i.sev+'">'+SEV[i.sev]+'</span></td>'+
+      '<td>'+mkhEsc(i.party||'—')+(i.ent?'<div style="font-size:11px;color:var(--muted)">'+mkhEsc(i.ent)+'</div>':'')+'</td>'+
+      '<td>'+mkhEsc(i.work||'—')+'</td>'+
+      '<td class="mkh-num">'+mkhEsc(i.cert==null?'—':i.cert)+'</td>'+
+      '<td class="mkh-num">'+mkhEsc(i.date||'—')+'</td>'+
+      '<td>'+mkhEsc(fixTypeName(i.t))+'</td>'+
+      '<td class="fix-msg">'+mkhEsc(i.msg)+(i.file?'<div style="font-size:11px;color:var(--muted)">'+mkhEsc(i.file)+'</div>':'')+'</td>'+
+      '<td class="fix-sug">'+mkhEsc(i.sug)+'</td>'+
+      '<td><button class="data-btn" style="font-size:12px;padding:5px 10px;white-space:nowrap" onclick="fixCopyOne('+ix+')">📋 نسخ الأمر</button></td></tr>'; }).join('')+
+    (FIX_VIEW.length>V.length?'<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:12px">أول ١٠٠٠ خطأ من '+FIX_VIEW.length.toLocaleString('ar-EG')+'</td></tr>':'');
+  var all=document.getElementById('fixAll'); if(all) all.checked=V.length>0&&V.every(function(i){ return FIX_SEL[i.key]; });
+  fixBadge();
+}
+
 /* ===== المبيعات والتحصيلات: جداول Supabase (sales_units / sales_garages / pay_records) ===== */
 var REV_SRC='', REV_UPD=null, REV_COLS={
   units:['unit_code','building','model','client','client_id','area','price_per_m','unit_price','maintenance','total_due','booking_val','installment_years','is_cash','contract_date','last_inst_date','year','month','status','source','view','down_payment_pct','delivery_date'],
@@ -8399,6 +8570,7 @@ function costApplyRecords(recs){
   var sm=computeSummary(recs); sm.records=recs; window.EMBEDDED_DATA=sm; activeC1=null; initDashboard(sm); sawRefresh();
   try{ renderSettingsCards(); }catch(e){}
   var dp=document.getElementById('dspCosts'); if(dp&&dp.classList.contains('active')) dsRender('costs');
+  try{ fixRefreshIfShown(); }catch(e){}
 }
 function costRemoteLoad(){
   return mkhSbAll('cost_out?select=seq,rec&order=seq.asc').then(function(a){
