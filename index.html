@@ -7994,13 +7994,15 @@ function mkhBuild(files, todayISO){
   ents_src.forEach(function(f,entkey){
     var v=f.v, cat=f.cat, sub=f.sub, base=f.base, sheets=v.sheets;
     var nm=v.name.split('/'); var fpath=(nm[0].indexOf('01-')===0?nm.slice(1):nm).join('/');
-    var recs=[];
+    var recs=[], salaf=[];
     sheets.forEach(function(s,pos){
       var n=certNo(s);
       var isc = s.fmt==='new'||s.fmt==='old'||(s.fmt==='none'&&/\d/.test(s.title)&&s.items&&s.items.length);
       if(!isc) return;
       if(/^\s*\(?\d+\)?\s*قديم/.test(s.title)) return;
-      var tn0=norm(s.title); if(tn0.indexOf('دفع')>=0||tn0.indexOf('سلف')>=0||tn0.indexOf('عينه')===0||tn0.trim()==='مقدم') return;
+      var tn0=norm(s.title);
+      if(tn0.indexOf('سلف')>=0){ var sh_=s.h||{}, sz_=s.z2||{}; var sw_=has(sz_,'w')?sz_.w:(has(sh_,'w')?sh_.w:null); if(sw_!=null) salaf.push({pos:pos,w:sw_}); }
+      if(tn0.indexOf('دفع')>=0||tn0.indexOf('سلف')>=0||tn0.indexOf('عينه')===0||tn0.trim()==='مقدم') return;
       var h=s.h, z1=s.z1||{}, z2=s.z2||{}, ex=s.extra||{};
       var cash=0, oth=0, bottom=has(z2,'w');
       if(bottom) ex=s.extra2||{};
@@ -8115,6 +8117,8 @@ function mkhBuild(files, todayISO){
           if(false&&a_!=null&&b_!=null&&b_<a_-1&&!propOk&&!advOk&&!(f_==='ret'&&(r.special||prev.special))) // التراكمي نزل: طبيعي
             add('ded_drop',a_-b_>=100?'med':'low',entkey,party,cat,n,fpath,p[1]+' التراكمي نزل من '+fm(a_)+' إلى '+fm(b_),{a:a_,b:b_}); });
         if(consecutive&&r.cw!=null&&w!=null&&pw!=null&&has(z1,'cur')){ var cwv=r.cw, gr=z2.w_gross||z1.w_gross; if(gr&&w) cwv=cwv*w/gr; var dif=(w-pw)-cwv;
+          // ورقة سلفة بين المستخلصين: القيمة الحالية بتتحسب من إجمالي السلفة
+          if(Math.abs(dif)>1&&salaf.some(function(sl){ return sl.pos>prev.pos&&sl.pos<r.pos&&Math.abs((w-sl.w)-cwv)<=1; })) dif=0;
           if(Math.abs(dif)>1) tm.push('القيمة الحالية فوق '+fm(cwv)+' ≠ الفرق بين إجمالي تحت الحالي والسابق '+fm(w-pw)); }
         if(dd&&prev.d&&dd<prev.d&&!r.d_bad&&!prev.d_bad&&!r.special&&!prev.special) // ورق رد التأمين والختامي بيترتب في الآخر
           add('date_order','low',entkey,party,cat,n,fpath,'تاريخ المستخلص '+dd+' أقدم من تاريخ السابق '+prev.d);
