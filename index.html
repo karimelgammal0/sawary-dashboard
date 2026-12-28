@@ -7839,6 +7839,7 @@ function mkhBuild(files, todayISO){
         if(n.indexOf('خصم تجاري')===0 && n!=='خصم تجاري'){ var val0=pairVal(row,c); if(val0!=null&&r<=13) extra[v.trim()]=val0; else if(val0!=null&&c>=5) extra2[v.trim()]=val0; return; }
         if(r>13&&c>=5&&/^(خصم|ضريبه خصم)\s*[\d\.]+\s*%/.test(n)){ var val1=pairVal(row,c); if(val1!=null) extra2[v.trim()]=val1; return; }
         if(r>13&&c>=5&&n.indexOf('دفعات مقدمه')===0&&n!=='دفعات مقدمه'&&/\d/.test(n)){ var val3=pairVal(row,c); if(val3!=null) z2.adv=(z2.adv||0)+val3; return; }
+        if(r<=13&&c>=5&&n.indexOf('دفعات مقدمه')===0&&n!=='دفعات مقدمه'&&/\d/.test(n)){ var val4=pairVal(row,c); if(val4!=null) z1._advx=(z1._advx||0)+val4; return; }
         if(r>13&&c<=4&&(n.indexOf('الدفعه المقدمه')===0||n.indexOf('دفعه مقدمه')===0)){ var vac=pairVal(row,c,2); if(vac!=null) z2.advcur=(z2.advcur||0)+vac; return; }
         var key=LBL[n];
         if(key && c>=5){
@@ -7914,9 +7915,14 @@ function mkhBuild(files, todayISO){
     return null; }
   var DEDW_RE=/(^|[\s\-])(ال)?(خصومات|خصوم|خصم)(?![\u0621-\u064A])/;
   function f2(x){ return x==null?null:Math.round(Number(x)*100)/100; }
+  // a row is a deduction when it sits under a deductions header, or its own text starts with خصم/استقطاع;
+  // words like «بدون خصم منبع» or «غير شامل ضريبة الخصم» inside an item's description don't make it one
+  var DEDD_RE=/^[\s\d\-\.\(\)\/]*(ال)?(خصومات|خصوم|خصم|استقطاع)(?![\u0621-\u064A])/;
   function isDisc(it){ var g=norm(it.g||''), d=norm(it.d);
-    return !!it.ded||DEDW_RE.test(d)||DEDW_RE.test(g)||d.indexOf('استقطاع')>=0; }
-  function itemSumSigned(items){ if(items==null) return null; var s=0; items.forEach(function(i){ s+=(isDisc(i)?-1:1)*i.a; }); return s; }
+    return !!it.ded||DEDD_RE.test(d)||DEDW_RE.test(g); }
+  function itemSumSigned(items){ if(items==null) return null; var s=0; items.forEach(function(i){ s+=(isDisc(i)&&i.a>0?-1:1)*i.a; }); return s; }
+  // a line with an amount but no unit, price or quantity is a section heading carrying a subtotal, not an item
+  function isHdrRow(it){ return it.u==null&&it.p==null&&it.qt==null; }
   function itemSum(items){ if(items==null) return [null,0]; var s=0,n=0; items.forEach(function(i){ if(!isDisc(i)){ s+=i.a; n++; } }); return [s,n]; }
   function splitCat(name){ var parts=name.split('/'); if(parts[0].indexOf('01-')===0) parts=parts.slice(1);
     return [parts[0], parts.length>2?parts[1]:null, parts[parts.length-1]]; }
@@ -7960,6 +7966,10 @@ function mkhBuild(files, todayISO){
       Object.keys(ex).forEach(function(lab){ if(lab.indexOf('نقد')>=0) cash+=ex[lab]; else oth+=ex[lab]; });
       cash=cash||null; oth+=(bottom?(z2.comm||0):(z1.comm||0));
       var is_=itemSum(s.items), isum=is_[0], ni=is_[1];
+      if(s.items&&s.items.some(isHdrRow)){ var wq=has(h,'w')?h.w:null;
+        var nh=s.items.filter(function(i){ return !isHdrRow(i); }), is2=itemSum(nh), iss=itemSumSigned(s.items), iss2=itemSumSigned(nh);
+        if(wq!=null&&Math.abs(isum-wq)>1&&!(iss!=null&&Math.abs(iss-wq)<=1)&&(Math.abs(is2[0]-wq)<=1||(iss2!=null&&Math.abs(iss2-wq)<=1))){
+          s.items=nh; isum=is2[0]; ni=is2[1]; } }
       var sp=norm(s.title+' '+String(s.cert_raw||'')); var special=sp.indexOf('تامين')>=0||sp.indexOf('ختامي')>=0;
       if(special) n=null;
       var w=has(h,'w')?h.w:null;
@@ -8027,16 +8037,18 @@ function mkhBuild(files, todayISO){
           add('math',sevBy(diff,w),entkey,party,cat,n,fpath,'صافي المستحق أسفل الورقة '+fm(z2.due)+' ≠ المحسوب '+fm(exp)+' (فرق '+fm(diff)+')',{a:z2.due,b:exp,diff:diff}); }
       }
       [['w','الإجمالي'],['vat','ض.ق.م'],['adv','دفعات مقدمة'],['ret','التأمين'],['tax','الضريبة'],['site','خصومات الموقع'],['pp','السابق صرفه'],['due','المستحق']].forEach(function(p){
-        if(has(z1,p[0])&&has(z2,p[0])&&Math.abs(z1[p[0]]-z2[p[0]])>1) tm.push(p[1]+' فوق '+fm(z1[p[0]])+' ≠ تحت '+fm(z2[p[0]])); });
+        var v1=has(z1,p[0])?z1[p[0]]+(p[0]==='adv'?(z1._advx||0):0):null;
+        if(v1!=null&&has(z2,p[0])&&Math.abs(v1-z2[p[0]])>1) tm.push(p[1]+' فوق '+fm(v1)+' ≠ تحت '+fm(z2[p[0]])); });
       var wi=has(z2,'w_gross')?z2.w_gross:(has(z1,'w_gross')?z1.w_gross:w);
-      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&Math.abs(r.isum-wi)>1&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=1)){ var diff3=r.isum-wi;
+      var vatInc=(r.vat!=null&&r.vat>0&&r.isum!=null&&Math.abs(r.isum-(wi+r.vat))<=1);
+      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&!vatInc&&Math.abs(r.isum-wi)>1&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=1)){ var diff3=r.isum-wi;
         add('items',sevBy(diff3,w),entkey,party,cat,n,fpath,'مجموع البنود '+fm(r.isum)+' ≠ إجمالي المستخلص '+fm(wi)+' (فرق '+fm(diff3)+')',{a:r.isum,b:wi,diff:diff3}); }
       if(prev!=null){
         var pw=prev.w, consecutive=(n!=null&&prev.n!=null&&n===prev.n+1);
         var gr0=z2.w_gross||z1.w_gross, cwv0=(r.cw!=null)?((gr0&&w)?r.cw*w/gr0:r.cw):null;
         var negOk=(cwv0!=null&&w!=null&&pw!=null&&cwv0<0&&Math.abs((w-pw)-cwv0)<=1&&!(r.special||prev.special));
         var snapOk=(r.special&&r.d&&prev.d&&r.d<prev.d);
-        if(w!=null&&pw!=null&&w<pw-1&&!negOk&&!snapOk)
+        if(false&&w!=null&&pw!=null&&w<pw-1&&!negOk&&!snapOk) // التراكمي نزل: طبيعي مع تخفيض الكميات أو النسب
           add('non_monotonic',(r.special||prev.special)?'med':sevBy(w-pw,w),entkey,party,cat,(n!=null?n:r.title.trim()),fpath,'الإجمالي التراكمي نزل من '+fm(pw)+' إلى '+fm(w)+(r.special?' (ورقة رد تأمين/ختامي)':''),{a:pw,b:w});
         if(r.pp!=null&&prev.pp!=null&&r.pp<prev.pp-1)
           add('paid_back','med',entkey,party,cat,n,fpath,'السابق صرفه نزل من '+fm(prev.pp)+' إلى '+fm(r.pp),{a:prev.pp,b:r.pp});
@@ -8044,7 +8056,7 @@ function mkhBuild(files, todayISO){
           var f_=p[0],a_=prev[f_],b_=r[f_];
           var propOk=((f_==='ret'||f_==='tax')&&w!=null&&pw&&w<pw-1&&a_&&b_!=null&&Math.abs(b_-a_*(w/pw))<=Math.max(1,0.02*a_));
           var advOk=(f_==='adv'&&r.advcur!=null&&r.advcur<0&&a_!=null&&b_!=null&&Math.abs((b_-a_)-r.advcur)<=Math.max(1,0.02*Math.abs(r.advcur)));
-          if(a_!=null&&b_!=null&&b_<a_-1&&!propOk&&!advOk&&!(f_==='ret'&&(r.special||prev.special)))
+          if(false&&a_!=null&&b_!=null&&b_<a_-1&&!propOk&&!advOk&&!(f_==='ret'&&(r.special||prev.special))) // التراكمي نزل: طبيعي
             add('ded_drop',a_-b_>=100?'med':'low',entkey,party,cat,n,fpath,p[1]+' التراكمي نزل من '+fm(a_)+' إلى '+fm(b_),{a:a_,b:b_}); });
         if(consecutive&&r.cw!=null&&w!=null&&pw!=null&&has(z1,'cur')){ var cwv=r.cw, gr=z2.w_gross||z1.w_gross; if(gr&&w) cwv=cwv*w/gr; var dif=(w-pw)-cwv;
           if(Math.abs(dif)>1) tm.push('القيمة الحالية فوق '+fm(cwv)+' ≠ الفرق بين إجمالي تحت الحالي والسابق '+fm(w-pw)); }
@@ -8156,8 +8168,11 @@ async function mkhReloadRemote(manual){
 }
 /* ---- دمج مستخلصات جديدة: الجهة الموجودة بتتستبدل، الباقي زي ما هو، والمجاميع بتتحسب تاني ---- */
 function mkhMergeData(base,inc){
-  var rep={}, om={}; base.entities.forEach(function(e){ om[e.ent]=e; });
+  var rep={}, om={}, bf={}; base.entities.forEach(function(e){ om[e.ent]=e; bf[String(e.file||'').split('/').pop()]=e; });
   inc.issues=inc.issues||[]; inc.kept=[];
+  // two files can share a code (e.g. 72423 and «72423-علاوة»): keep each file on the entity it already had
+  var ren={}; inc.entities.forEach(function(e){ var o=bf[String(e.file||'').split('/').pop()]; if(o&&o.ent!==e.ent){ ren[e.ent]=o.ent; e.ent=o.ent; } });
+  inc.issues.forEach(function(i){ if(ren[i.ent]) i.ent=ren[i.ent]; });
   inc.entities.forEach(function(e){ rep[e.ent]=1; var o=om[e.ent];
     if(o&&(o.rows||[]).length&&!(e.rows||[]).length){ e.rows=o.rows; e.nrows=o.nrows; e.rowsum=o.rowsum; inc.kept.push(e.ent);
       inc.issues.push({t:'items',sev:'low',ent:e.ent,party:e.party,cat:e.cat,cert:e.lastcert,file:e.file,msg:'مقدرش يقرأ بنود الملف (شكل مختلف عن القياسي) — اتحفظت البنود القديمة زي ما هي'}); } });
