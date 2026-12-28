@@ -8134,9 +8134,13 @@ function mkhBuild(files, todayISO){
           var bad=[], imp=0;
           r.items.forEach(function(it){ var kk=key_(it); if(cc[kk]!==1||!has(pm,kk)||it.qt==null) return; var pi=pm[kk]; if(pi.qt==null) return;
             var dq=it.qp-pi.qt; if(Math.abs(dq)>Math.max(0.01,Math.abs(pi.qt)*0.0001)){ bad.push([it.d,dq]); imp+=dq*(it.p||0); } });
-          if(bad.length&&Math.abs(imp)>=1){ var ex_=bad[0];
+          // البنود ممكن تتوزع أو تتجمع من مستخلص للتاني: لو إجمالي الكميات السابقة (وقيمتها بالسعر) = إجمالي كميات المستخلص اللي قبله، يبقى مفيش خطأ
+          var sq_=function(a,f){ var q=0,v=0; a.forEach(function(i){ var x=+i[f]; if(isFinite(x)&&i[f]!=null){ q+=x; v+=x*(+(i.p||0)); } }); return [q,v]; };
+          var tP=sq_(r.items,'qp'), tQ=sq_(prev.items,'qt');
+          var regroup=(Math.abs(tP[0]-tQ[0])<=Math.max(0.01,Math.abs(tQ[0])*0.0001)&&Math.abs(tP[1]-tQ[1])<=Math.max(1,Math.abs(tQ[1])*0.0001));
+          if(bad.length&&Math.abs(imp)>=1&&!regroup){ var ex_=bad[0];
             add('prev_qty',Math.abs(imp)>=1000?'high':(Math.abs(imp)>=100?'med':'low'),entkey,party,cat,n,fpath,
-              bad.length+' بند كمية سابقة ≠ إجمالي الكمية في المستخلص السابق (أثر تقريبي '+fm(imp)+' ج.م) — مثال: '+ex_[0].slice(0,40)+' ('+(ex_[1]>=0?'+':'')+ex_[1].toFixed(2)+')',{diff:imp}); }
+              bad.length+' بند كمية سابقة ≠ إجمالي الكمية في المستخلص السابق (أثر تقريبي '+fm(imp)+' ج.م) — مثال: '+ex_[0].slice(0,40)+' ('+(ex_[1]>=0?'+':'')+ex_[1].toFixed(2)+')',{diff:imp,tq:[tQ[0],tP[0]],tv:[tQ[1],tP[1]]}); }
         }
       }
       if(tm.length) add('top_mismatch','low',entkey,party,cat,n,fpath,'الملخص اللي فوق مش مطابق اللي تحت: '+tm.join(' ؛ '));
