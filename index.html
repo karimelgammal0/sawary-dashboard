@@ -8040,7 +8040,9 @@ function mkhBuild(files, todayISO){
     })();
     var recs_n=recs.filter(function(r){return r.n!=null;}), specials=recs.filter(function(r){return r.n==null&&r.special;});
     recs.forEach(function(r){
-      if(r.tnum!=null&&r.n!=null&&r.tnum!==r.n) add('num_mismatch','low',entkey,party,cat,r.n,fpath,'اسم الورقة «'+r.title.trim()+'» ≠ رقم المستخلص المكتوب داخلها ('+r.n+')');
+      // ورقة نسخة طبق الأصل من ورقة تانية بنفس الرقم (نفس الإجمالي والسابق صرفه والتاريخ): مش مستخلص جديد
+      var exactCopy=r.tnum!=null&&r.n!=null&&recs.some(function(o){ return o!==r&&o.n===r.n&&o.tnum===r.n&&o.w===r.w&&o.pp===r.pp&&o.d===r.d&&o.due===r.due; });
+      if(r.tnum!=null&&r.n!=null&&r.tnum!==r.n&&!exactCopy) add('num_mismatch','low',entkey,party,cat,r.n,fpath,'اسم الورقة «'+r.title.trim()+'» ≠ رقم المستخلص المكتوب داخلها ('+r.n+')');
       if(r.n==null&&!r.special) add('missing_total','med',entkey,party,cat,null,fpath,'ورقة «'+r.title+'» بدون رقم مستخلص واضح');
       if(r.w==null) add('missing_total','high',entkey,party,cat,r.n,fpath,'ورقة «'+r.title+'» بدون إجمالي أعمال مقروء');
       else if(r.w_fi) add('missing_total','low',entkey,party,cat,r.n,fpath,'ورقة «'+r.title+'» بدون إجمالي مكتوب — حُسب من مجموع البنود ('+fm(r.w)+')');
@@ -8056,7 +8058,10 @@ function mkhBuild(files, todayISO){
     var series=seenKeys.map(function(n){return seen[n];}).concat(sorted2(specials,function(r){return [r.pos];}));
     if(series.length && series.some(function(r){return r.n!=null;})){
       var ns=series.filter(function(r){return r.n!=null;}).map(function(r){return r.n;}); var mx=Math.max.apply(null,ns), mn=Math.min.apply(null,ns), miss=[];
-      for(var x=mn;x<=mx;x++) if(!has(seen,x)) miss.push(x);
+      // رقم اتنط بس: المستخلص اللي بعد الفجوة «حالي» بتاعه = إجماليه ناقص إجمالي اللي قبل الفجوة، يعني مفيش أعمال ناقصة
+      var skipN={}; for(var q=0;q<seenKeys.length-1;q++){ var ra=seen[seenKeys[q]], rb=seen[seenKeys[q+1]];
+        if(seenKeys[q+1]-seenKeys[q]>1&&ra.w!=null&&rb.w!=null&&rb.cw!=null&&Math.abs(rb.w-ra.w-rb.cw)<=1) for(var z=seenKeys[q]+1;z<seenKeys[q+1];z++) skipN[z]=1; }
+      for(var x=mn;x<=mx;x++) if(!has(seen,x)&&!skipN[x]) miss.push(x);
       if(miss.length&&miss.length<=40) add('gap',miss.length>2?'med':'low',entkey,party,cat,null,fpath,'أرقام مستخلصات ناقصة: '+miss.join(', '));
       else if(miss.length) add('gap','med',entkey,party,cat,null,fpath,miss.length+' رقم مستخلص ناقص بين '+mn+' و'+mx);
     }
@@ -8107,7 +8112,7 @@ function mkhBuild(files, todayISO){
             add('ded_drop',a_-b_>=100?'med':'low',entkey,party,cat,n,fpath,p[1]+' التراكمي نزل من '+fm(a_)+' إلى '+fm(b_),{a:a_,b:b_}); });
         if(consecutive&&r.cw!=null&&w!=null&&pw!=null&&has(z1,'cur')){ var cwv=r.cw, gr=z2.w_gross||z1.w_gross; if(gr&&w) cwv=cwv*w/gr; var dif=(w-pw)-cwv;
           if(Math.abs(dif)>1) tm.push('القيمة الحالية فوق '+fm(cwv)+' ≠ الفرق بين إجمالي تحت الحالي والسابق '+fm(w-pw)); }
-        if(dd&&prev.d&&dd<prev.d&&!r.d_bad&&!prev.d_bad)
+        if(dd&&prev.d&&dd<prev.d&&!r.d_bad&&!prev.d_bad&&!r.special&&!prev.special) // ورق رد التأمين والختامي بيترتب في الآخر
           add('date_order','low',entkey,party,cat,n,fpath,'تاريخ المستخلص '+dd+' أقدم من تاريخ السابق '+prev.d);
         if(consecutive&&r.items&&r.items.length&&prev.items&&prev.items.length){
           var key_=function(it){ return norm(it.d)+'|'+norm(it.u||'')+'|'+(+(it.p||0)).toFixed(4); };
