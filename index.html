@@ -7818,6 +7818,22 @@ function mkhBuild(files, todayISO){
     var w=m[1]; if(/^[0-9]+$/.test(w)) return 'الدور '+w; var k='ال'+w.replace(/^ال/,'').replace(/ى$/,'ي');
     return FLR_N[k]?'الدور '+FLR_N[k]:null; }
   var DEDW=['دفع','خصم','خصوم','ضريب','تامين','سابق','مرحل','استقطاع','سلف'];
+  // يجمع سطور الملخص اللي تحت الإجمالي زي ما هي مكتوبة في الورقة: اللي بيتضاف (ض.ق.م، نقل، إكراميات، جهاز تنظيمي) بالموجب
+  // واللي بيتخصم (السابق صرفه، التأمين، الخصومات، الضريبة) بالسالب. لو سطر فيه قيمة وعنوانه مش مفهوم يرجع null
+  var ADDW=['يضاف','اضافه','مضافه','ضريبه قيمه','نقل','اكراميات','تنظيمي'];
+  function footChain(g,wrow,duerow,c_w){
+    var wr=g[wrow]||{}, vc=null;
+    for(var x=c_w+1;x<c_w+6;x++){ if(has(wr,x)&&tonum(wr[x])!=null){ vc=x; break; } }
+    if(vc==null) return null;
+    var dr=g[duerow]||{}, due=has(dr,vc)?tonum(dr[vc]):null; if(due==null) return null;
+    var tot=tonum(wr[vc]);
+    for(var r=wrow+1;r<duerow;r++){ var row=g[r]||{}; var val=has(row,vc)?tonum(row[vc]):null; if(!val) continue;
+      var lab=null; ks(row).forEach(function(c){ if(c>=5&&c<vc&&isstr(row[c])&&row[c].trim()!=='') lab=norm(row[c]); });
+      if(lab==null) return null;
+      if(ADDW.some(function(w){ return lab.indexOf(w)>=0; })) tot+=val;
+      else if(DEDW.some(function(w){ return lab.indexOf(w)>=0; })) tot-=val;
+      else return null; }
+    return {due:due,calc:tot}; }
   function footerScan(g){
     var wrow=null,duerow=null,c_w=null,c_due=null,duerow2=null,c_due2=null, rk=ks(g);
     rk.forEach(function(r){ if(r<=13) return; var row=g[r]; ks(row).forEach(function(c){ var v=row[c]; if(!isstr(v)||c<5) return;
@@ -7835,7 +7851,7 @@ function mkhBuild(files, todayISO){
       if(k==='w'||k==='wnet'||k==='vat'||n.indexOf('ضريبه القيمه المضافه')===0||k==='tot'||k==='cur') return;
       if(n.indexOf('رصيد')>=0) return;
       if(DEDW.some(function(x){ return n.indexOf(x)>=0; })) deds.push([v.trim(),val]); }); }
-    return {deds:deds};
+    return {deds:deds, chain:footChain(g,wrow,duerow,c_w)};
   }
   function parseSheet(sh){
     var g=grid(sh); var out={title:sh.title,fmt:null};
@@ -7904,7 +7920,7 @@ function mkhBuild(files, todayISO){
     if(fs){ fs.deds.forEach(function(d){ var nn=norm(d[0]);
       if(has(LBL,nn)||/^(خصم|ضريبه خصم)\s*[\d\.]+\s*%/.test(nn)||nn.indexOf('خصم تجاري')===0||nn.indexOf('دفعات مقدمه')===0) return;
       extra2[d[0]]=(extra2[d[0]]||0)+d[1]; }); }
-    out.z1=z1; out.z2=z2; out.extra=extra; out.extra2=extra2;
+    out.z1=z1; out.z2=z2; out.extra=extra; out.extra2=extra2; out.fchain=fs?fs.chain:null;
     if(has(hh,'w')&&has(hh,'pp')&&(has(z1,'tot')||has(z1,'vat')||has(z1,'adv'))) out.fmt='new';
     else if(has(hh,'w')||has(hh,'tot')) out.fmt='old'; else out.fmt='none';
     out.items=parseItems(g,maxr);
@@ -7992,7 +8008,7 @@ function mkhBuild(files, todayISO){
       recs.push({n:n,pos:pos,title:s.title,d:iso(s.date),d_raw:s.date,w:w,cw:has(h,'cur')?h.cur:null,advcur:has(h,'advcur')?h.advcur:null,vat:has(h,'vat')?h.vat:null,
         ret:has(h,'ret')?h.ret:null,tax:has(h,'tax')?h.tax:null,site:has(h,'site')?h.site:null,adv:has(h,'adv')?h.adv:null,cash:cash,oth:oth||0,
         comm:has(h,'comm')?h.comm:null,pp:has(h,'pp')?h.pp:null,due:has(h,'due')?h.due:null,ni:s.items!=null?ni:null,isum:isum,isum_s:itemSumSigned(s.items),fmt:s.fmt,special:special,
-        z1:z1,z2:z2,code:strCode(s.code),party:s.party,work:s.work,items:s.items,blank_pp:s.blank_pp,contract:s.contract,w_fi:w_fi,
+        z1:z1,z2:z2,fchain:s.fchain,code:strCode(s.code),party:s.party,work:s.work,items:s.items,blank_pp:s.blank_pp,contract:s.contract,w_fi:w_fi,
         tnum:tn?parseInt(tn[1],10):null});
     });
     var party=null, work=null;
@@ -8045,7 +8061,9 @@ function mkhBuild(files, todayISO){
         var g2=function(k_){ return z2[k_]||0; };
         var ded=g2('adv')+g2('ret')+g2('tax')+g2('site')+(r.cash||0)+(r.oth||0);
         var exp=w+g2('vat')-ded-g2('pp');
-        if(Math.abs(z2.due-exp)>1){ var diff=z2.due-exp;
+        // الورقة نفسها بتجمع صح لو مشينا على سطور الملخص زي ما هي (مثلاً «يخصم ما سبق صرفه» أو «يضاف نقل»): مش خطأ حسابي
+        var fc=r.fchain, chainOk=fc&&Math.abs(fc.due-z2.due)<=1&&Math.abs(fc.calc-fc.due)<=1;
+        if(Math.abs(z2.due-exp)>1&&!chainOk){ var diff=z2.due-exp;
           add('math',sevBy(diff,w),entkey,party,cat,n,fpath,'صافي المستحق أسفل الورقة '+fm(z2.due)+' ≠ المحسوب '+fm(exp)+' (فرق '+fm(diff)+')',{a:z2.due,b:exp,diff:diff}); }
       }
       [['w','الإجمالي'],['vat','ض.ق.م'],['adv','دفعات مقدمة'],['ret','التأمين'],['tax','الضريبة'],['site','خصومات الموقع'],['pp','السابق صرفه'],['due','المستحق']].forEach(function(p){
@@ -8398,15 +8416,24 @@ function fixRender(){
   var tb=document.getElementById('fixBody'); if(!tb) return;
   if(!MKH||!MKH.entities){ tb.innerHTML=''; return; }
   FIX_LIST=fixCollect(); var live={}; FIX_LIST.forEach(function(i){ live[i.key]=1; }); Object.keys(FIX_SEL).forEach(function(k){ if(!live[k]) delete FIX_SEL[k]; });
-  var ts=document.getElementById('fixType'), cur=ts.value, tys={}; FIX_LIST.forEach(function(i){ tys[i.t]=(tys[i.t]||0)+1; });
-  ts.innerHTML='<option value="">كل أنواع الأخطاء</option>'+Object.keys(tys).sort(function(a,b){ return tys[b]-tys[a]; }).map(function(t){ return '<option value="'+mkhEsc(t)+'"'+(t===cur?' selected':'')+'>'+mkhEsc(fixTypeName(t))+' ('+tys[t].toLocaleString('ar-EG')+')</option>'; }).join('');
-  var sev=document.getElementById('fixSev').value, grp=document.getElementById('fixGroup').value, q=mkhNormAr(document.getElementById('fixSearch').value||'');
-  var N={high:0,med:0,low:0}; FIX_LIST.forEach(function(i){ N[i.sev]=(N[i.sev]||0)+1; });
-  var SEV={high:'عالية',med:'متوسطة',low:'منخفضة'};
-  document.getElementById('fixKpis').innerHTML=['high','med','low'].map(function(s){ return '<div class="fix-kpi'+(sev===s?' on':'')+'" onclick="fixSevPick(\''+s+'\')"><b>'+N[s].toLocaleString('ar-EG')+'</b><span class="mkh-sev '+s+'">'+SEV[s]+'</span></div>'; }).join('');
-  FIX_VIEW=FIX_LIST.filter(function(i){
-    if(sev&&i.sev!==sev) return false; if(ts.value&&i.t!==ts.value) return false; if(grp&&i.g!==grp) return false;
-    if(q&&mkhNormAr([i.party,i.work,i.msg,i.file,i.ent].join(' ')).indexOf(q)<0) return false; return true; });
+  // الفلاتر مربوطة ببعض: كل فلتر بيعرض بس الاختيارات الموجودة مع باقي الفلاتر، وجنب كل اختيار عدد الأخطاء
+  var ts=document.getElementById('fixType'), ss=document.getElementById('fixSev'), gs=document.getElementById('fixGroup');
+  var F={sev:ss.value, t:ts.value, g:gs.value}, q=mkhNormAr(document.getElementById('fixSearch').value||'');
+  var SEV={high:'عالية',med:'متوسطة',low:'منخفضة'}, GRP={cert:'المستخلصات',name:'الأسماء',pay:'المدفوعات',cls:'التسكين'};
+  var qOk=function(i){ return !q||mkhNormAr([i.party,i.work,i.msg,i.file,i.ent].join(' ')).indexOf(q)>=0; };
+  var pass=function(i,skip){ return (skip==='sev'||!F.sev||i.sev===F.sev)&&(skip==='t'||!F.t||i.t===F.t)&&(skip==='g'||!F.g||i.g===F.g)&&qOk(i); };
+  var cnt=function(skip,key){ var o={}; FIX_LIST.forEach(function(i){ if(pass(i,skip)) o[i[key]]=(o[i[key]]||0)+1; }); return o; };
+  var opts=function(sel,allLab,keys,lab,c,curv){ var tot=0; keys.forEach(function(k){ tot+=c[k]||0; });
+    sel.innerHTML='<option value="">'+allLab+' ('+tot.toLocaleString('ar-EG')+')</option>'+keys.filter(function(k){ return c[k]||k===curv; }).map(function(k){
+      return '<option value="'+mkhEsc(k)+'"'+(k===curv?' selected':'')+'>'+mkhEsc(lab(k))+' ('+(c[k]||0).toLocaleString('ar-EG')+')</option>'; }).join(''); };
+  var cT=cnt('t','t'), cS=cnt('sev','sev'), cG=cnt('g','g');
+  var allT={}; FIX_LIST.forEach(function(i){ allT[i.t]=1; });
+  opts(ts,'كل أنواع الأخطاء',Object.keys(allT).sort(function(x,y){ return (cT[y]||0)-(cT[x]||0); }),fixTypeName,cT,F.t);
+  opts(ss,'كل الدرجات',['high','med','low'],function(k){ return SEV[k]; },cS,F.sev);
+  opts(gs,'كل المصادر',['cert','name','pay','cls'],function(k){ return GRP[k]; },cG,F.g);
+  var sev=F.sev;
+  document.getElementById('fixKpis').innerHTML=['high','med','low'].map(function(s){ return '<div class="fix-kpi'+(sev===s?' on':'')+'" onclick="fixSevPick(\''+s+'\')"><b>'+(cS[s]||0).toLocaleString('ar-EG')+'</b><span class="mkh-sev '+s+'">'+SEV[s]+'</span></div>'; }).join('');
+  FIX_VIEW=FIX_LIST.filter(function(i){ return pass(i,null); });
   document.getElementById('fixCount').textContent=FIX_VIEW.length.toLocaleString('ar-EG')+' خطأ';
   var V=FIX_VIEW.slice(0,1000);
   tb.innerHTML=V.map(function(i,ix){ var on=!!FIX_SEL[i.key];
