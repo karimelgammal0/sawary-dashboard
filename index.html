@@ -6614,7 +6614,7 @@ function mkhCanonAll(){
     'شركة العربي للمقاولات العمومية - اباظة':'شركة العربي للمقاولات العمومية',
     'شركة القمة لبيع مواد البناء الحديثة':'شركة القمة','شركة القمة للمقاولات':'شركة القمة','شركة اليكس بيلدينج':'اليكس بيلدنج',
     'شركة الكنز_ابواب ونجارة':'شركة الكنز - عماد رحيم','شركة الكنز للمقاولات العمومية':'شركة الكنز - عماد رحيم','عماد على رحيم':'شركة الكنز - عماد رحيم','عماد عبد الوارث قواعد وسملات':'شركة الكنز - عماد رحيم',
-    'شركة اليوهيوم':'اليو هوم','شركة اليوهيوم - تعديلات عملاء':'اليو هوم','شركة اليوهيوم - الشقة العينة':'اليو هوم'};
+    'شركة اليوهيوم':'اليو هوم','شركة اليوهيوم - تعديلات عملاء':'اليو هوم','شركة اليوهيوم - الشقة العينة':'اليو هوم','اليوهوم':'اليو هوم'};
   var AL={}; Object.keys(ALIAS).forEach(function(k){ AL[mkhNormAr(mkhNoCo(k))]=mkhNoCo(ALIAS[k]); });
   [MKH.entities,MKH.issues||[]].forEach(function(arr){ arr.forEach(function(o){ if(o.party){ o.party=mkhNoCo(o.party); var n=AL[mkhNormAr(o.party)]; if(n) o.party=n; } }); });
   canon([{items:MKH.entities,k:'party'},{items:MKH.issues||[],k:'party'}]);
@@ -8184,7 +8184,9 @@ function mkhBuild(files, todayISO){
 var MKH_RULES='2026-12-17-r14'; var MKH_SRC='', MKH_REMOTE_UPD=null;
 var MKH_CERT_FIELDS=['ent','party','cat','sub','work','file','ncerts','lastcert','date','contract','works','vat','retention','tax_ded','site_ded','adv_ded','cash_ded','misc_ded','other_ded','prev_paid','due','nrows','rowsum'];
 function mkhApply(data){
-  MKH=data; if(!MKH.meta) MKH.meta={}; MKH.issues=MKH.issues||[]; MKH.meta.issues_n=MKH.issues.length; MKH.meta.rules=MKH_RULES; MKH_LOADED=true;
+  MKH=data; if(!MKH.meta) MKH.meta={}; MKH.issues=MKH.issues||[];
+  // ملفات متشالة من التكلفة (عمولات التسويق، رصيد العز، مرعى وود): تتشال حتى لو لسه ليها صف قديم في القاعدة
+  MKH.entities=(MKH.entities||[]).filter(function(e){ return !mkhSkipFile(e.file); }); MKH.issues=MKH.issues.filter(function(i){ return !mkhSkipFile(i.file); }); MKH.meta.issues_n=MKH.issues.length; MKH.meta.rules=MKH_RULES; MKH_LOADED=true;
   mkhCanonAll();
   MKH_INIT=false; MKHL.built=false; MKHL.sel={}; MKHL.selN=0; MKHL.ver++; MKHL._h=null;
   ['mkhSumCC','mkhTimeCC','mkhCumCC','mkhCCSel','mkhTypeSel','mkhCatSel','mkhAnSel','mkhIssType','mkhPartySel','mkhLocSel'].forEach(function(id){ var s=document.getElementById(id); if(s) while(s.options.length>1) s.remove(1); });
