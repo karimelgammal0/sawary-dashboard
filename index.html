@@ -7786,12 +7786,15 @@ function mkhBuild(files, todayISO){
       else if(n==='بند الدراسه') cols.boq=c; else if(n==='كميه سابقه') cols.qprev=c; else if(n==='كميه حاليه') cols.qcur=c;
       else if(n.indexOf('اجمالي الكميه')===0) cols.qtot=c; }); });
     if(cols.amt==null) return null;
+    // لو عنوان «اجمالي القيمة» مزحوم عمود عن الأرقام (العمود بتاعه فاضي والأرقام في اللي بعده) نقرا من عمود الأرقام
+    (function(){ var na=0,nb=0; for(var rr=hr+2;rr<hr+40;rr++){ var rw=g[rr]||{}; if(tonum(rw[cols.amt])!=null) na++; if(tonum(rw[cols.amt+1])!=null) nb++; }
+      if(na===0&&nb>0) cols.amt=cols.amt+1; })();
     var items=[], group=null, inDed=false, bld=null, flr=null; // العمارة والدور: من البند نفسه أو من العنوان اللي فوقه
     for(var r2=hr+2;r2<=maxr;r2++){
       var row2=g[r2]||{}; var kc=ks(row2);
       var lab=[]; kc.forEach(function(c){ var v=row2[c]; if(isstr(v)&&c<=dc+1) lab.push(norm(v)); });
       if(lab.some(function(l){ return l==='اعمال حاليه'||l==='توريد حالي'||l.indexOf('اعمال حاليه')===0; })) break;
-      var foot=kc.some(function(c){ var v=row2[c]; return isstr(v)&&norm(v).indexOf('اجمالي قيمه')===0&&c>=dc+3; });
+      var foot=kc.some(function(c){ var v=row2[c]; return isstr(v)&&norm(v).indexOf('اجمالي قيمه')===0&&c>=dc+3&&c<=cols.amt; }); // ملاحظة في عمود بعد عمود القيمة مش نهاية البنود
       if(foot && tonum(rowGet(row2,cols.unit))==null) break;
       var a=has(row2,cols.amt)?tonum(row2[cols.amt]):null;
       var d=row2[dc], unit=rowGet(row2,cols.unit), price=tonum(rowGet(row2,cols.price)), qt=tonum(rowGet(row2,cols.qtot));
@@ -7802,6 +7805,7 @@ function mkhBuild(files, todayISO){
         continue; }
       if(!isstr(d)&&unit==null&&price==null) continue;
       var dtx=isstr(d)?d.trim():String(d);
+      if(/^صرف\s.*تامين/.test(norm(dtx))) continue; // صرف من التأمين المحتجز: دفعة، مش بند أعمال
       items.push({g:group,ded:inDed,d:dtx,u:isstr(unit)?unit:null,
         qp:tonum(rowGet(row2,cols.qprev))||0,qc:tonum(rowGet(row2,cols.qcur))||0,qt:qt,p:price,a:a,b:rowGet(row2,cols.boq),
         bl:bldOf(dtx)||bld,fl:flrOf(dtx)||flr});
@@ -8071,7 +8075,15 @@ function mkhBuild(files, todayISO){
         if(v1!=null&&has(z2,p[0])&&Math.abs(v1-z2[p[0]])>1) tm.push(p[1]+' فوق '+fm(v1)+' ≠ تحت '+fm(z2[p[0]])); });
       var wi=has(z2,'w_gross')?z2.w_gross:(has(z1,'w_gross')?z1.w_gross:w);
       var vatInc=(r.vat!=null&&r.vat>0&&r.isum!=null&&Math.abs(r.isum-(wi+r.vat))<=1);
-      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&!vatInc&&Math.abs(r.isum-wi)>1&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=1)){ var diff3=r.isum-wi;
+      // بند اتساب برا الإجمالي في مستخلص قديم واتحسب في المستخلص اللي بعده (اللي بنوده بتساوي إجماليه): اتصلح خلاص
+      var fixedNext=false;
+      if(n!=null){ var ix0=series.indexOf(r);
+        for(var jx=ix0+1;jx<series.length&&!fixedNext;jx++){ var nxt=series[jx]; if(nxt.n==null||nxt.n<=n) continue;
+          if(nxt.isum==null||nxt.w==null||!nxt.ni) continue; var nz1=nxt.z1||{}, nz2=nxt.z2||{}, nwi=has(nz2,'w_gross')?nz2.w_gross:(has(nz1,'w_gross')?nz1.w_gross:nxt.w);
+          fixedNext=Math.abs(nxt.isum-nwi)<=2||(nxt.isum_s!=null&&Math.abs(nxt.isum_s-nwi)<=2)||(nxt.vat>0&&Math.abs(nxt.isum-(nwi+nxt.vat))<=1); } }
+      // سطر بالسالب برا الإجمالي ومتخصم تحت في «خصومات» بنفس القيمة: متحسب صح
+      var dedBelow=r.isum_s!=null&&(r.site||0)>0&&Math.abs(r.isum_s-(wi-(r.site||0)))<=2;
+      if(r.isum!=null&&w!=null&&r.ni&&!r.w_fi&&!vatInc&&!fixedNext&&!dedBelow&&Math.abs(r.isum-wi)>2&&!(r.isum_s!=null&&Math.abs(r.isum_s-wi)<=2)){ var diff3=r.isum-wi;
         add('items',sevBy(diff3,w),entkey,party,cat,n,fpath,'مجموع البنود '+fm(r.isum)+' ≠ إجمالي المستخلص '+fm(wi)+' (فرق '+fm(diff3)+')',{a:r.isum,b:wi,diff:diff3}); }
       if(prev!=null){
         var pw=prev.w, consecutive=(n!=null&&prev.n!=null&&n===prev.n+1);
