@@ -7754,6 +7754,10 @@ function mkhExport(what){
    Input : files = [{name:'root/cat/[sub/]file.xlsx', sheets:[{title, cells:{'A1':value,...}}]}]
    Output: object shaped like the embedded MKH data (entities, cats, boq, timeline, issues, meta)  */
 // ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
+// ملاحظات راجعها المستخدم ولقاها مظبوطة: النوع|الكود|رقم المستخلص
+function mkhReviewed(t,ent,cert){ var R={
+  'top_mismatch|71925|10':'كريم راجعه 2026-12-28 ولقاه مظبوط'
+}; return !!R[String(t)+'|'+String(ent)+'|'+String(cert)]; }
 function mkhSkipFile(n){ n=String(n||''); return /(^|\/)عمولات تسويق\//.test(n)||/(^|\/)رصيد شركة العز[^\/]*$/.test(n)||/(^|\/)71611-[^\/]*مرعى وود[^\/]*$/.test(n); } // مرعى وود: دفعات للمقاولين، مش تكلفة
 function mkhBuild(files, todayISO){
   // ملفات مش مستخلصات تكلفة: كشف حساب مورد، وأوامر دفع عمولات التسويق (بتتاخد من الشيكات المباشرة، فمتتكررش)
@@ -7985,7 +7989,7 @@ function mkhBuild(files, todayISO){
   });
 
   var issues=[], BOQ={}, entities=[];
-  function add(t,sev,ent,party,cat,cert,file,msg,kw){ var d={t:t,sev:sev,ent:ent,party:party,cat:cat,cert:cert,file:file,msg:msg}; if(kw) for(var k in kw) d[k]=kw[k]; issues.push(d); }
+  function add(t,sev,ent,party,cat,cert,file,msg,kw){ if(mkhReviewed(t,ent,cert)) return; var d={t:t,sev:sev,ent:ent,party:party,cat:cat,cert:cert,file:file,msg:msg}; if(kw) for(var k in kw) d[k]=kw[k]; issues.push(d); }
   var allcerts=0;
   ents_src.forEach(function(f,entkey){
     var v=f.v, cat=f.cat, sub=f.sub, base=f.base, sheets=v.sheets;
@@ -8230,7 +8234,7 @@ function mkhMergeData(base,inc){
     if(o&&(o.rows||[]).length&&!(e.rows||[]).length){ e.rows=o.rows; e.nrows=o.nrows; e.rowsum=o.rowsum; inc.kept.push(e.ent);
       inc.issues.push({t:'items',sev:'low',ent:e.ent,party:e.party,cat:e.cat,cert:e.lastcert,file:e.file,msg:'مقدرش يقرأ بنود الملف (شكل مختلف عن القياسي) — اتحفظت البنود القديمة زي ما هي'}); } });
   var ents=base.entities.filter(function(e){ return !rep[e.ent]&&!mkhSkipFile(e.file); }).concat(inc.entities).sort(function(a,b){ return (b.works||0)-(a.works||0); });
-  var issues=(base.issues||[]).filter(function(i){ return !rep[i.ent]&&!mkhSkipFile(i.file); }).concat(inc.issues||[]);
+  var issues=(base.issues||[]).filter(function(i){ return !rep[i.ent]&&!mkhSkipFile(i.file)&&!mkhReviewed(i.t,i.ent,i.cert); }).concat(inc.issues||[]);
   var cm={}, order=[]; ents.forEach(function(e){ var c=cm[e.cat]; if(!c){ c=cm[e.cat]={cat:e.cat,works:0,vat:0,retention:0,tax_ded:0,site_ded:0,adv_ded:0,prev_paid:0,due:0,n:0}; order.push(e.cat); }
     ['works','vat','retention','tax_ded','site_ded','adv_ded','prev_paid','due'].forEach(function(f){ c[f]+=e[f]||0; }); c.n++; });
   var cats=order.map(function(k){ return cm[k]; }).sort(function(a,b){ return b.works-a.works; });
