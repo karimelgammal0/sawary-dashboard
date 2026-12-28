@@ -8043,7 +8043,7 @@ function mkhBuild(files, todayISO){
       // ورقة نسخة طبق الأصل من ورقة تانية بنفس الرقم (نفس الإجمالي والسابق صرفه والتاريخ): مش مستخلص جديد
       var exactCopy=r.tnum!=null&&r.n!=null&&recs.some(function(o){ return o!==r&&o.n===r.n&&o.tnum===r.n&&o.w===r.w&&o.pp===r.pp&&o.d===r.d&&o.due===r.due; });
       if(r.tnum!=null&&r.n!=null&&r.tnum!==r.n&&!exactCopy) add('num_mismatch','low',entkey,party,cat,r.n,fpath,'اسم الورقة «'+r.title.trim()+'» ≠ رقم المستخلص المكتوب داخلها ('+r.n+')');
-      if(r.n==null&&!r.special) add('missing_total','med',entkey,party,cat,null,fpath,'ورقة «'+r.title+'» بدون رقم مستخلص واضح');
+      if(r.n==null&&!r.special&&norm(r.title).indexOf('تسويه')<0) /* ورقة تسوية (زي تسوية ض.ق.م) مش مستخلص ومش داخلة في الأرقام */ add('missing_total','med',entkey,party,cat,null,fpath,'ورقة «'+r.title+'» بدون رقم مستخلص واضح');
       if(r.w==null) add('missing_total','high',entkey,party,cat,r.n,fpath,'ورقة «'+r.title+'» بدون إجمالي أعمال مقروء');
       else if(r.w_fi) add('missing_total','low',entkey,party,cat,r.n,fpath,'ورقة «'+r.title+'» بدون إجمالي مكتوب — حُسب من مجموع البنود ('+fm(r.w)+')');
     });
