@@ -1733,11 +1733,7 @@
 <div class="tab-panel" id="tabCerts">
   <div class="main">
 
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px">
-    <div>
-      <div style="font-size:22px;font-weight:900;color:var(--text)">📑 المستخلصات — التكلفة الفعلية</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px" id="mkhMeta">-</div>
-    </div>
+  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:18px;flex-wrap:wrap;gap:12px">
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="mkhTools">
       <button class="mkh-btn mkh-edit-btn" data-v="cost log" onclick="mkhEditToggle()">🔒 تعديل</button>
       <button class="mkh-btn mkh-editonly" style="border-color:var(--accent);color:var(--accent)" onclick="mkhCfgOpen()">⚙️ إدارة التصنيفات</button>
@@ -1750,7 +1746,7 @@
   </div>
 
   <div class="mkh-subtabs">
-    <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل التكاليف</button>
+    <button class="mkh-subtab active" data-v="cost" onclick="mkhView('cost')">📊 تحليل المستخلصات</button>
     <button class="mkh-subtab" data-v="ent" onclick="mkhView('ent')">👷 الموردين والمقاولين</button>
   </div>
 
@@ -3451,7 +3447,7 @@ function getSalesRaw() {
 
 var TAB_GROUPS={
   today:{btn:'grpTodayBtn',subs:[['today','']]},
-  cost:{btn:'grpCostBtn',subs:[['certs','📑 مستخلصات اعمال'],['cost','💳 مصروفات'],['saw','🧮 ملخص تكاليف صواري']]},
+  cost:{btn:'grpCostBtn',subs:[['saw','🧮 ملخص تكاليف صواري'],['certs','📑 مستخلصات اعمال'],['cost','💳 مصروفات']]},
   rev:{btn:'grpRevBtn',subs:[['sales','📈 المبيعات'],['coll','💳 التحصيلات'],['viewComp','🔭 مقارنة المبيعات']]},
   summary:{btn:'grpSummaryBtn',subs:[['summary','']]},
   cf:{btn:'grpCfBtn',subs:[['cf','']]},
@@ -6383,11 +6379,6 @@ function mkhEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
 function initCertsTab(){
   if(MKH_INIT){ return; }
   MKH_INIT=true;
-  var m=MKH.meta, t=m.totals;
-  document.getElementById('mkhMeta').textContent =
-    m.files.toLocaleString('ar-EG')+' ملف إكسل • '+m.certs.toLocaleString('ar-EG')+' مستخلص • '+
-    m.ents.toLocaleString('ar-EG')+' مورد/مقاول'+(m.updated?(' • آخر تحديث: '+m.updated):'');
-
   mkhLinesBuild(); mkhRebuildFilters();
   mkhRebuildFilters(); mkhView('cost'); mkhEditUI(); mkhRefresh(); mkhLogSyncChip(); mkhSyncPull(false);
 }
@@ -6398,7 +6389,9 @@ function mkhView(v){
     document.getElementById('mkhV_'+x).style.display = ((x===v||(x==='log'&&v==='cost'))?'':'none'); });
   document.querySelectorAll('#tabCerts .mkh-subtab').forEach(function(b){
     b.classList.toggle('active', b.getAttribute('data-v')===v); });
-  var fb=document.getElementById('mkhFilters'); if(fb) fb.style.display='';
+  var fb=document.getElementById('mkhFilters'); if(fb){ // الموردين والمقاولين: أول حقل هو المقاول / المورد، وفي باقي العروض يرجع مكانه بعد البند الفرعي
+    var pg=document.getElementById('mkhPartySel').closest('.filter-group');
+    if(v==='ent') fb.insertBefore(pg,fb.firstElementChild); else document.getElementById('mkhCatSel').closest('.filter-group').after(pg); }
   var kg=document.getElementById('mkhKpiGrid'); if(kg) kg.style.display=(v==='log'||v==='cost'?'none':'');
   document.querySelectorAll('#mkhTools [data-v]').forEach(function(b){ b.style.display=(b.getAttribute('data-v').split(' ').indexOf(v)>=0?'':'none'); });
   var ck=document.getElementById('mkhCostKpi'); if(ck) ck.style.display=(v==='cost'?'':'none');
