@@ -6727,7 +6727,7 @@ function mkhLinesBuild(){
     (e.rows||[]).forEach(function(r){
       var base=e.ent+'|'+(r.g||'')+'|'+(r.d||''); var o=(occ[base]=(occ[base]||0)+1);
       var a=Number(r.a)||0; sum+=a;
-      var l={k:base+'|'+o,e:e,r:r,g:r.g||'',d:r.d||'',q:r.q,u:r.u||'',p:r.p,a:a,loc:mkhLoc1((r.g||'')+' '+(r.d||''))};
+      var l={k:base+'|'+o,e:e,r:r,g:r.g||'',d:r.d||'',q:r.q,u:r.u||'',p:r.p,a:a,loc:mkhLoc1((r.d||'')+' '+(r.g||'')+' '+(r.bl||'')),fl:r.fl||''};
       L.push(l); arr.push(l); byKey[l.k]=l; });
     var diff=(Number(e.works)||0)-sum;
     if(Math.abs(diff)>1){
@@ -6741,7 +6741,7 @@ function mkhEntLines(e){ mkhLinesBuild(); return MKHL.byEnt[e.ent]||[]; }
 /* ---- التصنيف التلقائي والفعلي ---- */
 function mkhRen(kind,v){ var m=MKHL.cls.cfg.ren[kind]; return (m&&Object.prototype.hasOwnProperty.call(m,v)&&m[v])||v; }
 function mkhDefCC(l){
-  if(l._dcc) return l._dcc; var t=l.g+' '+l.d, r='غير محدد';
+  if(l._dcc) return l._dcc; var t=l.g+' '+l.d+' '+(l.fl||''), r='غير محدد';
   if(/بدروم/.test(t)) r='البدروم';
   else if(/^عمارة/.test(l.loc)) r='العمارات';
   else if(l.loc==='بلازا'||l.loc==='السور'||l.loc==='الجراجات'||/خارجي|تسوير|الموقع العام/.test(t)) r='الموقع عام';
@@ -7004,7 +7004,7 @@ function mkhLogCompute(){
   var qs=q?q.split(/\s+/).filter(Boolean):[];
   var arr=MKHL.lines.filter(function(l){
     if(!mkhLinePass(l,f)) return false;
-    if(qs.length){ var c=mkhClsOf(l), hs=(l._h||(l._h=((l.e.party||'')+' '+l.e.ent+' '+l.g+' '+l.d+' '+l.u+' '+l.loc).toLowerCase()))+' ';
+    if(qs.length){ var c=mkhClsOf(l), hs=(l._h||(l._h=((l.e.party||'')+' '+l.e.ent+' '+l.g+' '+l.d+' '+l.u+' '+l.loc+' '+(l.fl||'')).toLowerCase()))+' ';
       hs+=(c.cc+' '+c.type+' '+c.sub+' '+c.an).toLowerCase(); for(var i=0;i<qs.length;i++){ if(hs.indexOf(qs[i])<0) return false; } }
     return true; });
   var k=MKHL.sk, d=MKHL.sd, strK={ent:1,party:1,g:1,d:1,u:1,loc:1,cc:1,type:1,sub:1,an:1}[k];
@@ -7032,7 +7032,7 @@ function mkhLogRenderPage(){
       '<td class="mkh-num">'+(l.q?mkhD(l.q):'')+'</td><td style="font-size:11px">'+E(l.u)+'</td>'+
       '<td class="mkh-num">'+(l.p?mkhD(l.p):'')+'</td>'+
       '<td style="font-size:11px;color:var(--muted);max-width:130px;white-space:normal">'+E(l.g)+'</td>'+
-      '<td style="font-size:11px">'+E(l.loc)+'</td>'+
+      '<td style="font-size:11px">'+E(l.loc)+(l.fl?'<br><span style="color:var(--muted)">'+E(l.fl)+'</span>':'')+'</td>'+
       '<td class="mkh-num">'+E(l.e.lastcert||'—')+'</td>'+
       '<td style="text-align:center">'+(c.mod?'<span title="تصنيف معدّل يدويًا" style="color:#f59e0b">●</span>':'')+'</td></tr>'); }
   var cols=[['ent','الكود'],['party','المقاول / المورد'],['d','البند'],['cc','مركز التكلفة'],['type','نوع الأعمال'],['sub','البند الفرعي'],['an','تحليل الأعمال'],['a','الإجمالي'],
@@ -7786,7 +7786,7 @@ function mkhBuild(files, todayISO){
       else if(n==='بند الدراسه') cols.boq=c; else if(n==='كميه سابقه') cols.qprev=c; else if(n==='كميه حاليه') cols.qcur=c;
       else if(n.indexOf('اجمالي الكميه')===0) cols.qtot=c; }); });
     if(cols.amt==null) return null;
-    var items=[], group=null, inDed=false;
+    var items=[], group=null, inDed=false, bld=null, flr=null; // العمارة والدور: من البند نفسه أو من العنوان اللي فوقه
     for(var r2=hr+2;r2<=maxr;r2++){
       var row2=g[r2]||{}; var kc=ks(row2);
       var lab=[]; kc.forEach(function(c){ var v=row2[c]; if(isstr(v)&&c<=dc+1) lab.push(norm(v)); });
@@ -7795,16 +7795,28 @@ function mkhBuild(files, todayISO){
       if(foot && tonum(rowGet(row2,cols.unit))==null) break;
       var a=has(row2,cols.amt)?tonum(row2[cols.amt]):null;
       var d=row2[dc], unit=rowGet(row2,cols.unit), price=tonum(rowGet(row2,cols.price)), qt=tonum(rowGet(row2,cols.qtot));
-      if(a==null){ if(isstr(d)&&!isnum(unit)&&price==null&&qt==null){ group=d.trim(); var gn=norm(group); if(DEDW_RE.test(gn)) inDed=true; else if(gn.indexOf('اعمال')===0) inDed=false; }
-        else if(d==null&&dc>1&&isstr(row2[dc-1])&&tonum(row2[dc-1])==null&&!isnum(unit)&&price==null&&qt==null){ group=row2[dc-1].trim(); var gn2=norm(group); if(DEDW_RE.test(gn2)) inDed=true; else if(gn2.indexOf('اعمال')===0) inDed=false; }
+      if(a==null){ var hd0=null;
+        if(isstr(d)&&!isnum(unit)&&price==null&&qt==null){ group=d.trim(); hd0=group; var gn=norm(group); if(DEDW_RE.test(gn)) inDed=true; else if(gn.indexOf('اعمال')===0) inDed=false; }
+        else if(d==null&&dc>1&&isstr(row2[dc-1])&&tonum(row2[dc-1])==null&&!isnum(unit)&&price==null&&qt==null){ group=row2[dc-1].trim(); hd0=group; var gn2=norm(group); if(DEDW_RE.test(gn2)) inDed=true; else if(gn2.indexOf('اعمال')===0) inDed=false; }
+        if(hd0!=null){ var hb=bldOf(hd0), hf=flrOf(hd0); if(hb){ bld=hb; flr=hf; } else if(hf) flr=hf; }
         continue; }
       if(!isstr(d)&&unit==null&&price==null) continue;
-      items.push({g:group,ded:inDed,d:isstr(d)?d.trim():String(d),u:isstr(unit)?unit:null,
-        qp:tonum(rowGet(row2,cols.qprev))||0,qc:tonum(rowGet(row2,cols.qcur))||0,qt:qt,p:price,a:a,b:rowGet(row2,cols.boq)});
+      var dtx=isstr(d)?d.trim():String(d);
+      items.push({g:group,ded:inDed,d:dtx,u:isstr(unit)?unit:null,
+        qp:tonum(rowGet(row2,cols.qprev))||0,qc:tonum(rowGet(row2,cols.qcur))||0,qt:qt,p:price,a:a,b:rowGet(row2,cols.boq),
+        bl:bldOf(dtx)||bld,fl:flrOf(dtx)||flr});
     }
     return items;
   }
 
+  function bldOf(t){ var m=/(?:عمار[ةه]|برج)\s*(?:رقم\s*)?([0-9٠-٩]+)/.exec(String(t||'')); if(!m) return null;
+    var n=parseInt(m[1].replace(/[٠-٩]/g,function(x){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(x); }),10); return (n>=1&&n<=9)?'عمارة '+n:null; }
+  var FLR_N={'الارضي':'الأرضي','الاول':'الأول','الثاني':'الثاني','الثالث':'الثالث','الرابع':'الرابع','الخامس':'الخامس','السادس':'السادس','السابع':'السابع','الثامن':'الثامن','التاسع':'التاسع','العاشر':'العاشر','الاخير':'الأخير'};
+  function flrOf(t){ var n=norm(String(t||'')).replace(/ي\b/g,'ي');
+    if(/بدروم/.test(n)) return 'البدروم'; if(/ميزانين/.test(n)) return 'الميزانين'; if(/(^|\s)(السطح|الروف|سطح)(\s|$)/.test(n)) return 'السطح';
+    var m=/(?:الدور|دور)\s*(?:ال)?([\u0621-\u064A]+|[0-9]+)/.exec(n); if(!m) return null;
+    var w=m[1]; if(/^[0-9]+$/.test(w)) return 'الدور '+w; var k='ال'+w.replace(/^ال/,'').replace(/ى$/,'ي');
+    return FLR_N[k]?'الدور '+FLR_N[k]:null; }
   var DEDW=['دفع','خصم','خصوم','ضريب','تامين','سابق','مرحل','استقطاع','سلف'];
   function footerScan(g){
     var wrow=null,duerow=null,c_w=null,c_due=null,duerow2=null,c_due2=null, rk=ks(g);
@@ -8088,7 +8100,8 @@ function mkhBuild(files, todayISO){
     var items=last.items||[];
     items.forEach(function(it){ if(it.b!=null&&it.b!==''&&!isDisc(it)){ var k=String(it.b).trim(); BOQ[k]=(BOQ[k]||0)+it.a; } });
     var rows=sorted2(items,function(i){return [-Math.abs(i.a)];});
-    var rowsl=rows.map(function(i){ return {g:i.g,d:i.d,q:i.qt!=null?i.qt:0,a:f2((isDisc(i)?-1:1)*i.a),u:i.u,p:f2(i.p),b:(i.b!=null&&i.b!==''?String(i.b).trim():null)}; });
+    var rowsl=rows.map(function(i){ var o={g:i.g,d:i.d,q:i.qt!=null?i.qt:0,a:f2((isDisc(i)&&i.a>0?-1:1)*i.a),u:i.u,p:f2(i.p),b:(i.b!=null&&i.b!==''?String(i.b).trim():null)};
+      if(i.bl) o.bl=i.bl; if(i.fl) o.fl=i.fl; return o; });
     var certs=series.map(function(r){ return {n:(r.n!=null?r.n:r.title.trim()),d:r.d||(r.d_raw?String(r.d_raw):null),w:f2(r.w),cw:f2(r.cw),vat:f2(r.vat),ret:f2(r.ret),tax:f2(r.tax),
       site:f2(r.site),adv:f2(r.adv),cash:f2(r.cash),pp:f2(r.pp),due:f2(r.due),ni:r.ni,is:f2(r.isum)}; });
     allcerts+=series.length;
