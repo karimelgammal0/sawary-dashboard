@@ -44,6 +44,8 @@ create table if not exists public.cert_rows (
   b    text,                              -- بند الدراسة
   primary key (ent, seq)
 );
+-- العمارة والدور والشقة اللي اتقرت من نص البند أو عنوان مجموعته
+alter table public.cert_rows add column if not exists bl text, add column if not exists fl text, add column if not exists sh text;
 
 -- المجاميع والملاحظات (صف واحد)
 create table if not exists public.cert_meta (
@@ -96,9 +98,9 @@ begin
     other_ded=excluded.other_ded, prev_paid=excluded.prev_paid, due=excluded.due, nrows=excluded.nrows,
     rowsum=excluded.rowsum, certs=excluded.certs, partial=excluded.partial, t=excluded.t;
   get diagnostics n = row_count;
-  insert into public.cert_rows (ent, seq, g, d, q, a, u, p, b)
-  select x.ent, x.seq, x.g, x.d, x.q, x.a, x.u, x.p, x.b
-  from jsonb_to_recordset(coalesce(p_rows,'[]'::jsonb)) as x(ent text, seq int, g text, d text, q double precision, a numeric, u text, p double precision, b text);
+  insert into public.cert_rows (ent, seq, g, d, q, a, u, p, b, bl, fl, sh)
+  select x.ent, x.seq, x.g, x.d, x.q, x.a, x.u, x.p, x.b, x.bl, x.fl, x.sh
+  from jsonb_to_recordset(coalesce(p_rows,'[]'::jsonb)) as x(ent text, seq int, g text, d text, q double precision, a numeric, u text, p double precision, b text, bl text, fl text, sh text);
   return n;
 end $$;
 
