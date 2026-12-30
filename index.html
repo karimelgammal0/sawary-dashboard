@@ -7123,21 +7123,21 @@ function mkhLogExport(){
     rows.push([l.e.ent,l.e.party||'',l.e.cat||'',(l.e.lastcert==null?'':Number(l.e.lastcert)),l.e.date||'',l.g||'بدون',l.d,
       (l.q==null||l.q===''?'':Number(l.q)),l.u,(l.p==null||l.p===''?'':Number(l.p)),Number(l.a)||0,(m?Number(m[1]):''),ls.length?ls.join('، '):'بدون',
       l.fl||'بدون',l.sh||'بدون',c.cc,c.type,c.sub,c.an,c.mod?'نعم':'']); });
-  var W=[8,28,26,10,12,20,48,10,8,11,14,9,22,14,12,16,24,22,24,10], NUM=[7,9,10], SUB=[7,10];
+  var W=[8,28,26,10,12,20,48,10,8,11,14,9,22,14,12,16,24,22,24,10], NUM=[7,9,10], SUB=[10];
   var tot={}; SUB.forEach(function(ci){ tot[ci]=0; for(var r=1;r<rows.length;r++){ var v=rows[r][ci]; if(typeof v==='number') tot[ci]+=v; } });
   // سطر الإجماليات فوق الجدول: SUBTOTAL بيجمع البنود الظاهرة بس بعد الفلتر
   mkhLoadExcelJS().then(function(){
     var wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('البنود',{views:[{rightToLeft:true,state:'frozen',ySplit:2}]});
     var n=rows.length, last=n+1, C=function(ci){ return ws.getColumn(ci+1).letter; };
     ws.columns=W.map(function(w){ return {width:w}; });
-    var top=ws.getRow(1); top.getCell(7).value='الإجمالي (البنود الظاهرة بعد الفلتر)';
+    var top=ws.getRow(1);
     SUB.forEach(function(ci){ top.getCell(ci+1).value={formula:'SUBTOTAL(9,'+C(ci)+'3:'+C(ci)+last+')',result:Math.round(tot[ci]*100)/100}; });
     rows.forEach(function(rw,ix){ ws.getRow(ix+2).values=rw; });
     var mid={horizontal:'center',vertical:'middle',wrapText:true}, line={style:'thin',color:{argb:'FFBFBFBF'}}, box={top:line,left:line,bottom:line,right:line};
     for(var r=1;r<=last;r++){ var row=ws.getRow(r);
       for(var c=1;c<=W.length;c++){ var cell=row.getCell(c); cell.alignment=mid; if(r>1) cell.border=box;
         if(NUM.indexOf(c-1)>=0&&r!==2) cell.numFmt='#,##0.00'; } }
-    top.font={bold:true}; top.height=22; [7].concat(SUB.map(function(ci){ return ci+1; })).forEach(function(c){ top.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}}; });
+    top.font={bold:true}; top.height=22; SUB.map(function(ci){ return ci+1; }).forEach(function(c){ top.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}}; });
     var hd=ws.getRow(2); hd.font={bold:true,color:{argb:'FFFFFFFF'}}; hd.height=32;
     for(var c2=1;c2<=W.length;c2++) hd.getCell(c2).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E78'}};
     ws.autoFilter={from:{row:2,column:1},to:{row:last,column:W.length}};
@@ -7147,7 +7147,7 @@ function mkhLogExport(){
   }).catch(function(){
     // لو مكتبة التنسيق ما اتحملتش: نفس الجدول وسطر الإجماليات من غير توسيط
     if(typeof XLSX==='undefined'){ mkhDownloadRows(rows,'لوج-البنود'); return; }
-    var top=[]; for(var k=0;k<W.length;k++) top.push(''); top[6]='الإجمالي (البنود الظاهرة بعد الفلتر)';
+    var top=[]; for(var k=0;k<W.length;k++) top.push('');
     var ws=XLSX.utils.aoa_to_sheet([top].concat(rows)), n=rows.length+1;
     SUB.forEach(function(ci){ var col=XLSX.utils.encode_col(ci); ws[col+'1']={t:'n',v:Math.round(tot[ci]*100)/100,f:'SUBTOTAL(9,'+col+'3:'+col+n+')',z:'#,##0.00'}; });
     ws['!cols']=W.map(function(w){ return {wch:w}; });
