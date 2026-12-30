@@ -7,7 +7,7 @@ create extension if not exists http with schema extensions;
 drop function if exists public.apply_cert_json(jsonb, text[]);
 create or replace function public.apply_cert_json(js jsonb, p_only text[] default null)
 returns text language plpgsql as $$
-declare n_ent int; n_rows int; n_iss int;
+declare n_ent int; n_rows int; n_iss int; n_del int := 0;
 begin
   insert into public.cert_entities (ent,party,cat,sub,work,file,ncerts,lastcert,date,contract,works,vat,retention,tax_ded,site_ded,adv_ded,cash_ded,misc_ded,other_ded,prev_paid,due,nrows,rowsum,certs,partial,t)
   select e->>'ent', e->>'party', e->>'cat', e->>'sub', e->>'work', e->>'file',
@@ -28,6 +28,18 @@ begin
     other_ded=excluded.other_ded, prev_paid=excluded.prev_paid, due=excluded.due, nrows=excluded.nrows,
     rowsum=excluded.rowsum, certs=excluded.certs, partial=excluded.partial, t=excluded.t;
   get diagnostics n_ent = row_count;
+
+  -- تحميل كامل: أي جهة مش موجودة في الملف (اتمسحت أو اتنقلت أو اتغير اسمها) تتشال هي وبنودها وملاحظاتها المفتوحة
+  if p_only is null then
+    with keep as (select e->>'ent' ent from jsonb_array_elements(js->'entities') e)
+    delete from public.cert_rows where ent not in (select ent from keep);
+    if to_regclass('public.cert_issues') is not null then
+      delete from public.cert_issues where status = 'مفتوح' and fix_note is null
+        and ent not in (select e->>'ent' from jsonb_array_elements(js->'entities') e);
+    end if;
+    delete from public.cert_entities where ent not in (select e->>'ent' from jsonb_array_elements(js->'entities') e);
+    get diagnostics n_del = row_count;
+  end if;
 
   delete from public.cert_rows
   where ent in (select e->>'ent' from jsonb_array_elements(js->'entities') e where p_only is null or (e->>'ent') = any(p_only));
@@ -58,7 +70,7 @@ begin
                       where i.ent = x->>'ent' and i.msg = x->>'msg' and coalesce(i.cert,-1) = coalesce(nullif(x->>'cert','')::int,-1));
     get diagnostics n_iss = row_count;
   end if;
-  return format('جهات: %s • بنود: %s • ملاحظات جديدة: %s', n_ent, n_rows, coalesce(n_iss,0));
+  return format('جهات: %s • بنود: %s • ملاحظات جديدة: %s • جهات اتشالت: %s', n_ent, n_rows, coalesce(n_iss,0), n_del);
 end $$;
 
 -- بتجيب الملف من GitHub Pages وتطبّقه
