@@ -2846,7 +2846,6 @@ function initDashboard(data) {
   }
   renderC1Tabs();
   renderC2Grid();
-  document.getElementById('lastUpdate').textContent = `${ALL_DATA.length.toLocaleString('ar')} معاملة محملة`;
 }
 
 // ======================== FILE UPLOAD ========================
@@ -5972,7 +5971,7 @@ document.addEventListener("DOMContentLoaded", function() {
     showUploadHint();
   }
 
-  try{ setTimeout(function(){ if(typeof costRemoteLoad==='function') costRemoteLoad().catch(function(){}); },300); }catch(e){}
+  try{ setTimeout(function(){ if(typeof costRemoteLoad==='function') costRemoteLoad().catch(function(){}); hdrDate(); },300); }catch(e){}
   // Restore saved theme
   if (localStorage.getItem('sawari_theme') === 'light') {
     document.body.classList.add('light-theme');
@@ -8683,12 +8682,25 @@ function mkhAutoPoll(){
     var chg=r.n>0||(r.updated&&r.updated!==MKHL._cfgUpd);
     if(r.updated) MKHL._cfgUpd=r.updated;
     if(chg){ mkhSbMerge(r); if(r.maxT>mkhSbLast()) mkhSbSetLast(r.maxT); mkhAfterRemote(); }
+    hdrDate();
     mkhSb('rev_meta?select=kind,updated').then(function(x){ return x.json(); }).then(function(a){ var cu=0; a=a.filter(function(x){ if(x.kind==='cost_out'){ cu=x.updated; return false; } return true; }); if(COST_UPD==null) COST_UPD=cu; else if(cu!==COST_UPD){ COST_UPD=cu; costRemoteLoad().catch(function(){}); } var k=JSON.stringify(a.sort(function(p,q){ return p.kind<q.kind?-1:1; })); if(REV_UPD==null){ REV_UPD=k; return; } if(k!==REV_UPD) return revReload(false); }).catch(function(){});
     return mkhSb('cert_meta?select=updated&id=eq.1').then(function(x){ return x.json(); }).then(function(a){
       var u=a[0]&&a[0].updated; if(u==null) return;
       if(MKH_REMOTE_UPD==null){ MKH_REMOTE_UPD=u; return; }
       if(u!==MKH_REMOTE_UPD) return mkhReloadRemote(false); });
   }).catch(function(){}).then(function(){ MKH_POLL_BUSY=false; });
+}
+
+/* ═══════════ الهيدر: تاريخ آخر تحديث للبيانات على قاعدة البيانات ═══════════ */
+function hdrDate(){
+  var get=function(q){ return mkhSb(q).then(function(r){ return r.json(); }); };
+  return Promise.all([get('cert_meta?select=meta&id=eq.1'), get('rev_meta?select=updated')]).then(function(x){
+    var day=function(t){ return new Date(t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); };
+    var days=x[1].filter(function(r){ return r.updated; }).map(function(r){ return day(Number(r.updated)); });
+    var c=x[0][0]&&x[0][0].meta&&x[0][0].meta.updated; if(c) days.push(String(c).slice(0,10));
+    if(!days.length) return;
+    document.getElementById('lastUpdate').textContent='آخر تحديث: '+days.sort().pop().split('-').reverse().join('/');
+  }).catch(function(){});
 }
 
 /* ═══════════ المدفوعات (cost_out): جدول على Supabase + تعديل وإضافة من إدارة البيانات ═══════════ */
