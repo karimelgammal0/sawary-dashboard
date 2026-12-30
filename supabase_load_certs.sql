@@ -31,9 +31,9 @@ begin
 
   delete from public.cert_rows
   where ent in (select e->>'ent' from jsonb_array_elements(js->'entities') e where p_only is null or (e->>'ent') = any(p_only));
-  insert into public.cert_rows (ent, seq, g, d, q, a, u, p, b)
+  insert into public.cert_rows (ent, seq, g, d, q, a, u, p, b, bl, fl, sh)
   select e->>'ent', t.ord::int, r->>'g', r->>'d', nullif(r->>'q','')::double precision, nullif(r->>'a','')::numeric,
-         r->>'u', nullif(r->>'p','')::double precision, nullif(r->>'b','')
+         r->>'u', nullif(r->>'p','')::double precision, nullif(r->>'b',''), nullif(r->>'bl',''), nullif(r->>'fl',''), nullif(r->>'sh','')
   from jsonb_array_elements(js->'entities') e,
        lateral jsonb_array_elements(coalesce(e->'rows','[]'::jsonb)) with ordinality as t(r, ord)
   where p_only is null or (e->>'ent') = any(p_only);
